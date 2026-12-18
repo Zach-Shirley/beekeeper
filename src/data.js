@@ -21,15 +21,21 @@ export const OFFLINE_CAP_H = 8;
 export const FLOWERS = {
   dandelion: { name: 'Dandelion', honey: 'Dandelion honey', color: '#f4c430', center: '#e0a800', cost: 4, rate: 0.1, price: 4, seasons: ['spring', 'autumn'], meadows: ['home'], shape: 'puff' },
   clover: { name: 'Clover', honey: 'Clover honey', color: '#f2f2f2', center: '#e6a3c2', cost: 12, rate: 0.14, price: 8, seasons: ['spring', 'summer'], meadows: ['home', 'hill', 'orchard', 'river'], shape: 'clover' },
+  rapeseed: { name: 'Oilseed rape', honey: 'Rapeseed honey', color: '#f7e14a', center: '#d9b80f', cost: 40, rate: 0.3, price: 5, seasons: ['spring'], meadows: ['home', 'orchard'], shape: 'cluster' },
   lavender: { name: 'Lavender', honey: 'Lavender honey', color: '#9b7fd4', center: '#6e55a8', cost: 80, rate: 0.16, price: 20, seasons: ['summer'], meadows: ['home', 'hill', 'river'], seed: 200, shape: 'spike' },
   sunflower: { name: 'Sunflower', honey: 'Sunflower honey', color: '#f6b51e', center: '#6b3f1d', cost: 300, rate: 0.26, price: 36, seasons: ['summer', 'autumn'], meadows: ['home', 'orchard', 'river'], seed: 1000, shape: 'big' },
   buckwheat: { name: 'Buckwheat', honey: 'Buckwheat honey', color: '#f7efe4', center: '#b55a3c', cost: 1500, rate: 0.22, price: 80, seasons: ['summer', 'autumn'], meadows: ['home', 'hill', 'river'], seed: 5000, shape: 'cluster' },
+  borage: { name: 'Borage', honey: 'Borage honey', color: '#5b8fe0', center: '#2c4f9a', cost: 2500, rate: 0.2, price: 60, seasons: ['summer', 'autumn'], meadows: ['home', 'hill'], seed: 8000, shape: 'blossom' },
+  ivy: { name: 'Ivy', honey: 'Ivy honey', color: '#c9d36a', center: '#6f8a2e', cost: 20000, rate: 0.24, price: 120, seasons: ['autumn'], meadows: ['home', 'hill', 'orchard', 'river'], seed: 40000, shape: 'cluster' },
   thyme: { name: 'Wild thyme', honey: 'Thyme honey', color: '#d8a1d8', center: '#8a4f8a', cost: 6000, rate: 0.2, price: 180, seasons: ['spring', 'summer'], meadows: ['hill'], shape: 'cluster' },
+  rosemary: { name: 'Rosemary', honey: 'Rosemary honey', color: '#8fa8e8', center: '#4a5fa8', cost: 40000, rate: 0.2, price: 260, seasons: ['spring', 'summer'], meadows: ['hill'], shape: 'spike' },
   heather: { name: 'Heather', honey: 'Heather honey', color: '#c45a9c', center: '#7a2d5e', cost: 25000, rate: 0.24, price: 400, seasons: ['autumn'], meadows: ['hill'], shape: 'spike' },
   winterheath: { name: 'Winter heath', honey: 'Winter heath honey', color: '#e98bb0', center: '#a8456f', cost: 80000, rate: 0.12, price: 800, seasons: ['winter'], meadows: ['hill', 'orchard'], shape: 'spike' },
   orange: { name: 'Orange blossom', honey: 'Orange blossom honey', color: '#fffaf0', center: '#f29b38', cost: 500000, rate: 0.32, price: 2000, seasons: ['spring'], meadows: ['orchard'], shape: 'blossom' },
   apple: { name: 'Apple blossom', honey: 'Apple honey', color: '#f8d3dc', center: '#d97a8f', cost: 150000, rate: 0.28, price: 900, seasons: ['spring', 'summer'], meadows: ['orchard'], shape: 'blossom' },
+  acacia: { name: 'Acacia', honey: 'Acacia honey', color: '#fbf8ee', center: '#e3dbb0', cost: 300000, rate: 0.3, price: 1400, seasons: ['spring'], meadows: ['orchard'], shape: 'spike' },
   linden: { name: 'Linden', honey: 'Linden honey', color: '#e3edb0', center: '#9bb04a', cost: 2500000, rate: 0.48, price: 5000, seasons: ['summer'], meadows: ['river'], shape: 'cluster' },
+  chestnut: { name: 'Sweet chestnut', honey: 'Chestnut honey', color: '#efe3b0', center: '#8a6a2a', cost: 4000000, rate: 0.4, price: 4000, seasons: ['summer'], meadows: ['river'], shape: 'spike' },
   meadowsweet: { name: 'Meadowsweet', honey: 'Meadowsweet honey', color: '#fbf7e8', center: '#d8cfa0', cost: 8000000, rate: 0.44, price: 12000, seasons: ['summer', 'autumn'], meadows: ['river'], shape: 'cluster' },
 };
 export const FLOWER_IDS = Object.keys(FLOWERS);
@@ -39,7 +45,7 @@ export const MEADOWS = {
   home: { name: 'Home Meadow', plots: 6, maxPlots: 12, hives: 6, cost: 0, sky: '#bfe3f2', grass: '#9ccc6b', grassDark: '#7cb24f' },
   hill: { name: 'Heather Hill', plots: 8, maxPlots: 12, hives: 6, cost: 40000, sky: '#c9d8ea', grass: '#9fb87a', grassDark: '#7f9a5c' },
   orchard: { name: 'Old Orchard', plots: 8, maxPlots: 12, hives: 6, cost: 1500000, sky: '#d6e9f0', grass: '#a6cf7a', grassDark: '#83b058' },
-  river: { name: 'River Meadow', plots: 10, maxPlots: 14, hives: 8, cost: 10000000, sky: '#c4e4ee', grass: '#8fc98a', grassDark: '#6daa69' },
+  river: { name: 'River Meadow', plots: 10, maxPlots: 14, hives: 8, cost: 20000000, sky: '#c4e4ee', grass: '#8fc98a', grassDark: '#6daa69' },
 };
 export const MEADOW_IDS = Object.keys(MEADOWS);
 
@@ -72,10 +78,21 @@ export const WAX_PER_LB = 0.06;
 
 /** Things made at the workbench. */
 export const PRODUCTS = {
-  jar: { name: 'Honey jar', emoji: '🍯', time: 3, honey: 1, wax: 0, cost: 0.5, mult: 1.8, unlock: 'labels' },
-  candle: { name: 'Beeswax candle', emoji: '🕯️', time: 6, honey: 0, wax: 0.25, cost: 0, value: 9, unlock: 'molds' },
-  mead: { name: 'Mead', emoji: '🍷', time: 40, honey: 3, wax: 0, cost: 2, mult: 2.6, unlock: 'cellar' },
+  jar: { short: 'Jars', name: 'Honey jar', plural: 'jars', emoji: '🍯', time: 3, honey: 1, wax: 0, cost: 0.5, mult: 1.8, unlock: 'labels', store: 'jars', perHoney: true, stat: 'jars' },
+  comb: { short: 'Comb', name: 'Cut comb', plural: 'boxes of cut comb', emoji: '🧇', time: 5, honey: 1, wax: 0.1, cost: 0.5, mult: 2.4, unlock: 'combframes', store: 'comb', perHoney: true, stat: 'comb', season: { summer: 1.15 } },
+  candle: { short: 'Candles', name: 'Beeswax candle', plural: 'candles', emoji: '🕯️', time: 6, honey: 0, wax: 0.25, cost: 0, value: 9, unlock: 'molds', store: 'candles', perHoney: false, stat: 'candles', season: { autumn: 1.2, winter: 1.6 } },
+  polish: { short: 'Polish', name: 'Beeswax polish', plural: 'tins of polish', emoji: '🥫', time: 10, honey: 0, wax: 0.6, cost: 2, value: 34, unlock: 'tins', store: 'polish', perHoney: false, stat: 'polish' },
+  mead: { short: 'Mead', name: 'Mead', plural: 'bottles of mead', emoji: '🍷', time: 120, honey: 3, wax: 0, cost: 2, mult: 4.4, unlock: 'cellar', store: 'mead', perHoney: true, stat: 'mead', season: { winter: 1.2 }, line: 'cellar' },
+  cake: { short: 'Cakes', name: 'Honey cake', plural: 'honey cakes', emoji: '🍰', time: 60, honey: 2, wax: 0, cost: 4, mult: 3.2, unlock: 'oven', store: 'cake', perHoney: true, stat: 'cakes', season: { autumn: 1.25, winter: 1.25 }, line: 'oven' },
 };
+/** Production lines: the workbench does one job at a time; the cellar's barrels and the ovens work side by side. */
+export const LINES = {
+  bench: { name: 'Workbench', cap: 1, speed: 1 },
+  cellar: { name: 'Mead cellar', cap: 6, speed: 1 },
+  oven: { name: 'Bakehouse oven', cap: 2, speed: 1 },
+};
+/** Bulk honey sells for more in winter (little about) and a bit less in the summer glut. */
+export const HONEY_SEASON = { spring: 1, summer: 0.9, autumn: 1.05, winter: 1.35 };
 export const WAX_PRICE = 5;
 
 /** Customer orders at the stall. */
@@ -99,8 +116,11 @@ export const UPGRADES = {
   molds: { name: 'Candle molds', blurb: 'Pour beeswax candles (9 each, vs 5 a lb of wax).', cost: 400, max: 1, cat: 'market' },
   bench: { name: 'Bigger workbench', blurb: 'Work faster at the bench: +60% speed a level.', cost: 600, growth: 3.2, max: 5, cat: 'market' },
   sign: { name: 'Stall sign', blurb: 'More passers-by: everything sells for 15% more a level.', cost: 300, growth: 3.2, max: 12, cat: 'market' },
-  cellar: { name: 'Mead cellar', blurb: 'Brew mead from honey (2.6× the bulk price, slow).', cost: 8000, max: 1, cat: 'market' },
-  apprentice: { name: 'Bench apprentice', blurb: 'Keeps the workbench busy on its own: mead, then candles, then jars.', cost: 6000, max: 1, cat: 'market' },
+  combframes: { name: 'Comb frames', blurb: 'Cut whole comb from the frames (honey and a little wax, 2.4× the bulk price, dearer in summer).', cost: 3000, max: 1, cat: 'market' },
+  tins: { name: 'Polish tins', blurb: 'Turn beeswax into furniture polish (34 a tin, from 0.6 lb of wax).', cost: 12000, max: 1, cat: 'market' },
+  cellar: { name: 'Mead cellar', blurb: 'Brew mead from honey in 6 barrels at once (3 lb makes a bottle worth 4.4 lb; slow).', cost: 8000, max: 1, cat: 'market' },
+  oven: { name: 'Bakehouse oven', blurb: 'Bake honey cakes two at a time (2 lb of honey makes a cake worth 3.2 lb; dearer in autumn and winter).', cost: 600000, max: 1, cat: 'market' },
+  apprentice: { name: 'Bench apprentice', blurb: 'Keeps the workbench busy on its own with whatever earns most.', cost: 6000, max: 1, cat: 'market' },
   keeper: { name: 'Stall keeper', blurb: 'Sells everything you make and harvest automatically, even while you are away.', cost: 2000, max: 1, cat: 'market' },
   extractor: { name: 'Honey extractor', blurb: 'Harvests full hives automatically, even while you are away.', cost: 1200, max: 1, cat: 'hives' },
   smoker: { name: 'Better smoker', blurb: '+25% wax from every harvest a level.', cost: 250, growth: 3, max: 4, cat: 'hives' },
@@ -126,13 +146,18 @@ export const ACHIEVEMENTS = [
   { id: 'jar100', name: 'Pantry full', blurb: 'Fill 100 jars.' },
   { id: 'candle100', name: 'Candlelight', blurb: 'Pour 100 candles.' },
   { id: 'mead10', name: 'Mead maker', blurb: 'Brew 10 bottles of mead.' },
+  { id: 'comb50', name: 'Straight from the frame', blurb: 'Cut 50 boxes of comb.' },
+  { id: 'polish25', name: 'Shine', blurb: 'Fill 25 tins of polish.' },
+  { id: 'cake25', name: 'Bakehouse', blurb: 'Bake 25 honey cakes.' },
+  { id: 'winterSale', name: 'Winter market', blurb: 'Sell honey in winter, when it fetches the most.' },
+  { id: 'winters5', name: 'Old hand', blurb: 'Bring every hive through 5 winters.' },
   { id: 'queen', name: 'Long live the queen', blurb: 'Install a reared queen.' },
   { id: 'royal', name: 'Royal court', blurb: 'Install a royal queen.' },
   { id: 'hill', name: 'Up the hill', blurb: 'Open Heather Hill.' },
   { id: 'orchard', name: 'In the orchard', blurb: 'Open the Old Orchard.' },
   { id: 'river', name: 'Down by the river', blurb: 'Open River Meadow.' },
   { id: 'varieties6', name: 'Taster', blurb: 'Harvest 6 kinds of honey.' },
-  { id: 'varieties12', name: 'Connoisseur', blurb: 'Harvest all 12 kinds of honey.' },
+  { id: 'varieties12', name: 'Connoisseur', blurb: 'Harvest every kind of honey.' },
   { id: 'earn10k', name: 'Market regular', blurb: 'Earn 10,000 coins in total.' },
   { id: 'earn1m', name: 'Honey fortune', blurb: 'Earn 1,000,000 coins in total.' },
   { id: 'earn100m', name: 'Royal warrant', blurb: 'Earn 100,000,000 coins in total.' },
@@ -165,7 +190,7 @@ export const GOALS = [
   { id: 'g15d', text: 'Earn 10,000,000 coins', test: (g) => g.earned >= 1e7 },
   { id: 'g17', text: 'Open River Meadow', test: (g) => g.meadows >= 4 },
   { id: 'g16', text: 'Have 500,000 bees', test: (g) => g.bees >= 5e5 },
-  { id: 'g18', text: 'Harvest all 12 kinds of honey', test: (g) => g.kinds.length >= 12 },
+  { id: 'g18', text: 'Harvest every kind of honey', test: (g) => g.kinds.length >= FLOWER_IDS.length },
   { id: 'g19', text: 'Keep 26 hives', test: (g) => g.hives >= 26 },
-  { id: 'g20', text: 'Earn 100,000,000 coins: a royal warrant', test: (g) => g.earned >= 1e8 },
+  { id: 'g20', text: 'Earn 250,000,000 coins: a royal warrant', test: (g) => g.earned >= 2.5e8 },
 ];

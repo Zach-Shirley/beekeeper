@@ -60,6 +60,24 @@ async function session(name, opts) {
   await shot('4-shop');
   await page.click('#tabs button[data-a=goals]');
   await shot('5-goals');
+  // Mid-game stall: every product unlocked, a mix of honeys, then craft through the real buttons.
+  await page.evaluate(() => {
+    const b = window.__bee;
+    b.s.money = 2e6;
+    for (const id of ['labels', 'combframes', 'molds', 'tins', 'cellar', 'oven']) b.S.buyUpgrade(b.s, id);
+    Object.assign(b.s.stock.honey, { clover: 40, dandelion: 25 });
+    b.s.stock.wax = 12;
+    b.ui.dirty = true;
+  });
+  await page.click('#tabs button[data-a=stall]');
+  const crafts = await page.locator('button[data-act=craft]').count();
+  if (crafts < 8) problems.push(`${name}: only ${crafts} craft buttons with every product unlocked`);
+  for (let i = 0; i < Math.min(crafts, 4); i++) await page.locator('button[data-act=craft]').nth(i).click();
+  await ff(20);
+  await page.waitForTimeout(500);
+  const made = await page.evaluate(() => window.__bee.S.goods(window.__bee.s).length);
+  if (!made) problems.push(`${name}: nothing was made at the bench`);
+  await shot('6-stall');
   // Reload keeps the save.
   const before = await page.evaluate(() => window.__bee.s.stats.harvested);
   await page.reload();

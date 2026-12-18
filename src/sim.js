@@ -2,7 +2,7 @@
 // tested in Node and driven by the balance bot (tools/arc.mjs).
 import {
   ACHIEVEMENTS, BEE, CUSTOMERS, ORDERS, DEFAULT_RESERVE, FLOWERS, FLOWER_IDS, GOALS, HIVE, MEADOWS, MEADOW_IDS, OFFLINE_CAP_H,
-  PRODUCTS, SAVE_VERSION, SYRUP, SEASONS, SEASON_LEN, STRAINS, UPGRADES, WAX_PER_LB, WAX_PRICE, YEAR_LEN,
+  HONEY_SEASON, LINES, PRODUCTS, SAVE_VERSION, SYRUP, SEASONS, SEASON_LEN, STRAINS, UPGRADES, WAX_PER_LB, WAX_PRICE, YEAR_LEN,
 } from './data.js';
 
 // ---------- random ----------
@@ -27,7 +27,7 @@ export function newGame(seed = (Math.random() * 2 ** 31) | 0, now = Date.now()) 
     v: SAVE_VERSION, seed, t: 0, money: 20, lastSeen: now,
     meadows: { home: newMeadow('home') },
     hives: [newHive(1, 'home')], nextHive: 2,
-    stock: { honey: {}, wax: 0, jars: {}, candles: 0, mead: {} },
+    stock: { honey: {}, wax: 0, jars: {}, candles: 0, mead: {}, comb: {}, cake: {}, polish: 0 },
     bench: [], benchT: 0,
     up: {},
     yard: { queens: [], rearing: null },
@@ -112,10 +112,11 @@ export function patchRate(s, f, season, weather) {
 }
 
 export function weatherNow(s) {
-  const w = { rain: false, heat: false };
+  const w = { rain: false, heat: false, frost: false };
   for (const e of s.events.active) {
     if (e.kind === 'rain') w.rain = true;
     if (e.kind === 'heat') w.heat = true;
+    if (e.kind === 'frost') w.frost = true;
   }
   return w;
 }
@@ -159,6 +160,7 @@ export function step(s, dt) {
   const before = seasonOf(s.t);
   const season = before.id;
   const fx = forage(s);
+  const frost = weatherNow(s).frost && !lvl(s, 'wraps') ? 1.5 : 1;
 
   for (const h of s.hives) {
     const f = fx[h.meadow];
@@ -173,7 +175,7 @@ export function step(s, dt) {
     // Winter: the colony eats its stores.
     const cap = popCap(h);
     if (season === 'winter') {
-      let need = h.pop * BEE.eat * winterMult(s, h) * dt;
+      let need = h.pop * BEE.eat * winterMult(s, h) * frost * dt;
       const fed = Math.min(h.feed || 0, need);
       h.feed = (h.feed || 0) - fed;
       need -= fed;
@@ -199,17 +201,26 @@ export function step(s, dt) {
     for (const k of Object.keys(h.honey)) if (h.honey[k] < 1e-6) delete h.honey[k];
   }
 
-  // Workbench.
+  // Production lines: the workbench does one job at a time; barrels and ovens work side by side.
   if (s.bench.length) {
-    let work = dt * benchSpeed(s);
-    while (work > 0 && s.bench.length) {
-      const job = s.bench[0];
-      const used = Math.min(work, job.left);
-      job.left -= used;
-      work -= used;
-      if (job.left <= 1e-9) {
-        s.bench.shift();
-        finishJob(s, job);
+    for (const [line, L] of Object.entries(LINES)) {
+      const speed = line === 'bench' ? benchRate(s) : L.speed;
+      if (L.cap === 1) {
+        let work = dt * speed;
+        while (work > 0) {
+          const job = s.bench.find((j) => lineOf(j) === line);
+          if (!job) break;
+          const used = Math.min(work, job.left);
+          job.left -= used;
+          work -= used;
+          if (job.left <= 1e-9) { s.bench.splice(s.bench.indexOf(job), 1); finishJob(s, job); }
+        }
+      } else {
+        const jobs = s.bench.filter((j) => lineOf(j) === line).slice(0, L.cap);
+        for (const job of jobs) {
+          job.left -= dt * speed;
+          if (job.left <= 1e-9) { s.bench.splice(s.bench.indexOf(job), 1); finishJob(s, job); }
+        }
       }
     }
   }
@@ -271,7 +282,12 @@ function rollEvent(s) {
   const r = rand(s);
   const hive = s.hives[Math.floor(rand(s) * s.hives.length)];
   if (season === 'winter') {
-    // Winter is quiet: only the odd cold snap, which just slows nothing (flavour).
+    // Winter is quiet: now and then a hard frost makes the clusters burn more food.
+    if (r < 0.45) {
+      s.events.active.push({ kind: 'frost', until: s.t + 45 });
+      log(s, lvl(s, 'wraps') ? 'Hard frost. The winter wraps keep the hives snug.' : 'Hard frost: the bees burn 50% more food for a while.');
+      notes.push({ kind: 'frost' });
+    }
     return notes;
   }
   if (r < 0.35) {
@@ -380,12 +396,43 @@ export function harvestAll(s) {
   return s.hives.reduce((a, h) => a + harvest(s, h.id), 0);
 }
 
+/** Seasonal demand at the market: honey is dear in winter, candles too. */
+export function seasonPrice(s, p) {
+  const se = seasonOf(s.t).id;
+  const table = p === 'honey' ? HONEY_SEASON : PRODUCTS[p].season || {};
+  return table[se] || 1;
+}
+
 export function honeyPrice(s, f) {
-  return FLOWERS[f].price * signMult(s);
+  return FLOWERS[f].price * signMult(s) * seasonPrice(s, 'honey');
 }
 export function productPrice(s, p, f) {
   const P = PRODUCTS[p];
-  return (P.value ?? FLOWERS[f].price * P.mult) * signMult(s);
+  return (P.value ?? FLOWERS[f].price * P.mult) * signMult(s) * seasonPrice(s, p);
+}
+
+// Goods made at the bench live in s.stock[P.store]: an object by honey kind, or a plain count.
+export function goodCount(s, p, f) {
+  const P = PRODUCTS[p];
+  const st = s.stock[P.store];
+  return P.perHoney ? (st && st[f]) || 0 : st || 0;
+}
+function addGood(s, p, f, n) {
+  const P = PRODUCTS[p];
+  if (P.perHoney) {
+    const st = (s.stock[P.store] = s.stock[P.store] || {});
+    st[f] = (st[f] || 0) + n;
+    if (st[f] <= 1e-9) delete st[f];
+  } else s.stock[P.store] = (s.stock[P.store] || 0) + n;
+}
+/** Every made good in stock: [product, honey kind or null, count]. */
+export function goods(s) {
+  const out = [];
+  for (const [p, P] of Object.entries(PRODUCTS)) {
+    if (P.perHoney) for (const [f, n] of Object.entries(s.stock[P.store] || {})) { if (n > 0) out.push([p, f, n]); }
+    else if (s.stock[P.store] > 0) out.push([p, null, s.stock[P.store]]);
+  }
+  return out;
 }
 
 function earn(s, n) {
@@ -402,6 +449,7 @@ export function sellHoney(s, f, lb = Infinity) {
   if (s.stock.honey[f] < 1e-6) delete s.stock.honey[f];
   const v = n * honeyPrice(s, f);
   earn(s, v);
+  if (seasonOf(s.t).id === 'winter') s.stats.winterSale = true;
   return v;
 }
 
@@ -414,14 +462,17 @@ export function sellWax(s, lb = Infinity) {
   return v;
 }
 
-export function sellProducts(s) {
+/** Sell made goods (all of them, or one product), keeping back what open orders need. */
+export function sellProducts(s, only) {
   let v = 0;
   const h = held(s);
-  for (const [f, n] of Object.entries(s.stock.jars)) { const k = Math.max(0, n - (h.jar[f] || 0)); v += k * productPrice(s, 'jar', f); s.stock.jars[f] = n - k; if (!s.stock.jars[f]) delete s.stock.jars[f]; }
-  for (const [f, n] of Object.entries(s.stock.mead)) { const k = Math.max(0, n - (h.mead[f] || 0)); v += k * productPrice(s, 'mead', f); s.stock.mead[f] = n - k; if (!s.stock.mead[f]) delete s.stock.mead[f]; }
-  const kc = Math.max(0, s.stock.candles - h.candle);
-  v += kc * productPrice(s, 'candle');
-  s.stock.candles -= kc;
+  for (const [p, f, n] of goods(s)) {
+    if (only && p !== only) continue;
+    const k = Math.max(0, n - (h[`${p}:${f}`] || 0));
+    if (k <= 0) continue;
+    v += k * productPrice(s, p, f);
+    addGood(s, p, f, -k);
+  }
   if (v > 0) earn(s, v);
   return v;
 }
@@ -429,11 +480,11 @@ export function sellProducts(s) {
 export function sellAll(s) {
   let v = sellProducts(s) + sellWax(s);
   const h = held(s);
-  for (const f of Object.keys(s.stock.honey)) v += sellHoney(s, f, Math.max(0, s.stock.honey[f] - (h.honey[f] || 0)));
+  for (const f of Object.keys(s.stock.honey)) v += sellHoney(s, f, Math.max(0, s.stock.honey[f] - (h[`honey:${f}`] || 0)));
   return v;
 }
 
-/** A customer order for something the player can make: a honey they grow, or jars, candles or mead. */
+/** A customer order for something the player can make: a honey they grow, or goods from the bench. */
 export function newOrder(s) {
   const grown = new Set();
   for (const M of Object.values(s.meadows)) for (const p of M.plots) if (p) grown.add(p.f);
@@ -442,12 +493,14 @@ export function newOrder(s) {
   const f = kinds[Math.floor(rand(s) * kinds.length)];
   // Size scales with what the apiary can produce in a few minutes.
   const scale = Math.max(4, s.hives.length * 6);
-  const r = rand(s);
+  const made = Object.entries(PRODUCTS).filter(([, P]) => lvl(s, P.unlock));
   let o;
-  if (r < 0.2 && lvl(s, 'cellar')) o = { item: 'mead', f, n: Math.max(1, Math.round(scale / 8)) };
-  else if (r < 0.4 && lvl(s, 'molds')) o = { item: 'candle', f: null, n: Math.max(3, Math.round(scale / 2)) };
-  else if (r < 0.65 && lvl(s, 'labels')) o = { item: 'jar', f, n: Math.max(3, Math.round(scale / 1.5)) };
-  else o = { item: 'honey', f, n: Math.max(3, Math.round(scale)) };
+  if (made.length && rand(s) < 0.6) {
+    const [p, P] = made[Math.floor(rand(s) * made.length)];
+    // Roughly the same honey-equivalent effort for every product.
+    const per = P.honey || P.wax * 4 || 1;
+    o = { item: p, f: P.perHoney ? f : null, n: Math.max(P.honey >= 2 ? 1 : 3, Math.round(scale / (per * 1.5))) };
+  } else o = { item: 'honey', f, n: Math.max(3, Math.round(scale)) };
   // Customers pay a premium over the stall's price at the time you fill the order.
   o.mult = Math.round((1.6 + rand(s) * 0.8) * 10) / 10;
   o.who = CUSTOMERS[Math.floor(rand(s) * CUSTOMERS.length)];
@@ -465,9 +518,7 @@ export function orderPay(s, o) {
 /** How much of an order's item is in stock. */
 export function orderHave(s, o) {
   if (o.item === 'honey') return s.stock.honey[o.f] || 0;
-  if (o.item === 'jar') return s.stock.jars[o.f] || 0;
-  if (o.item === 'mead') return s.stock.mead[o.f] || 0;
-  return s.stock.candles;
+  return PRODUCTS[o.item] ? goodCount(s, o.item, o.f) : 0;
 }
 
 export function fillOrder(s, id) {
@@ -476,9 +527,7 @@ export function fillOrder(s, id) {
   const o = s.orders[i];
   if (orderHave(s, o) < o.n - 1e-9) return 0;
   if (o.item === 'honey') { s.stock.honey[o.f] -= o.n; if (s.stock.honey[o.f] < 1e-6) delete s.stock.honey[o.f]; }
-  if (o.item === 'jar') { s.stock.jars[o.f] -= o.n; if (!s.stock.jars[o.f]) delete s.stock.jars[o.f]; }
-  if (o.item === 'mead') { s.stock.mead[o.f] -= o.n; if (!s.stock.mead[o.f]) delete s.stock.mead[o.f]; }
-  if (o.item === 'candle') s.stock.candles -= o.n;
+  else addGood(s, o.item, o.f, -o.n);
   const pay = orderPay(s, o);
   s.orders.splice(i, 1);
   earn(s, pay);
@@ -486,42 +535,46 @@ export function fillOrder(s, id) {
   return pay;
 }
 
-/** Keep back stock that open orders need, so selling everything doesn't spoil them. */
+/** Stock that open orders need, keyed "item:kind", so selling everything doesn't spoil them. */
 function held(s) {
-  const h = { honey: {}, jar: {}, mead: {}, candle: 0 };
-  for (const o of s.orders) {
-    if (o.item === 'candle') h.candle += o.n;
-    else h[o.item][o.f] = (h[o.item][o.f] || 0) + o.n;
-  }
+  const h = {};
+  for (const o of s.orders) h[`${o.item}:${o.f}`] = (h[`${o.item}:${o.f}`] || 0) + o.n;
   return h;
 }
 
 function autoSell(s) {
   // With an apprentice at the bench, keep some honey and wax for it to work with.
   const keepHoney = lvl(s, 'apprentice') ? 30 : 0;
-  const keepWax = lvl(s, 'apprentice') && lvl(s, 'molds') ? 5 : 0;
+  const keepWax = lvl(s, 'apprentice') && (lvl(s, 'molds') || lvl(s, 'tins')) ? 5 : 0;
   sellProducts(s);
   if (s.stock.wax > keepWax) sellWax(s, s.stock.wax - keepWax);
   const h = held(s);
   for (const f of Object.keys(s.stock.honey)) {
-    const keep = keepHoney + (h.honey[f] || 0);
+    const keep = keepHoney + (h[`honey:${f}`] || 0);
     if (s.stock.honey[f] > keep) sellHoney(s, f, s.stock.honey[f] - keep);
   }
 }
+
+/** Which production line a job runs on. */
+export const lineOf = (job) => PRODUCTS[job.p]?.line || 'bench';
+
+/** Long winter evenings: the bench works 50% faster in winter. */
+export const benchRate = (s) => benchSpeed(s) * (seasonOf(s.t).id === 'winter' ? 1.5 : 1);
 
 /** Queue `n` of a product at the bench, taking the ingredients now. */
 export function craft(s, p, f, n = 1) {
   const P = PRODUCTS[p];
   if (!P || !lvl(s, P.unlock)) return 0;
+  if (P.perHoney && !FLOWERS[f]) return 0;
   let made = 0;
   for (let i = 0; i < n; i++) {
-    if (P.honey && (s.stock.honey[f] || 0) < P.honey) break;
-    if (P.wax && s.stock.wax < P.wax) break;
+    if (P.honey && (s.stock.honey[f] || 0) < P.honey - 1e-9) break;
+    if (P.wax && s.stock.wax < P.wax - 1e-9) break;
     if (s.money < P.cost) break;
     if (P.honey) s.stock.honey[f] -= P.honey;
     if (P.wax) s.stock.wax -= P.wax;
     s.money -= P.cost;
-    s.bench.push({ p, f, left: P.time });
+    s.bench.push({ p, f: P.perHoney ? f : null, left: P.time });
     made++;
   }
   if (P.honey && s.stock.honey[f] < 1e-6) delete s.stock.honey[f];
@@ -529,18 +582,43 @@ export function craft(s, p, f, n = 1) {
 }
 
 function finishJob(s, job) {
-  if (job.p === 'jar') { s.stock.jars[job.f] = (s.stock.jars[job.f] || 0) + 1; s.stats.jars++; }
-  if (job.p === 'candle') { s.stock.candles++; s.stats.candles++; }
-  if (job.p === 'mead') { s.stock.mead[job.f] = (s.stock.mead[job.f] || 0) + 1; s.stats.mead++; }
+  const P = PRODUCTS[job.p];
+  if (!P) return;
+  addGood(s, job.p, job.f, 1);
+  s.stats[P.stat] = (s.stats[P.stat] || 0) + 1;
 }
 
-/** The apprentice keeps the bench busy: mead first, then candles, then jars of the dearest honey. */
+/** Profit per second of bench time for making product p from honey f, at today's prices. */
+export function benchValue(s, p, f) {
+  const P = PRODUCTS[p];
+  const inputs = (P.honey ? P.honey * honeyPrice(s, f) : 0) + P.wax * WAX_PRICE * signMult(s) + P.cost;
+  return (productPrice(s, p, f) - inputs) / P.time;
+}
+
+/** The best thing to make next on a line, by profit per second of that line's time. */
+export function bestJob(s, line) {
+  let best = null;
+  let bv = 0;
+  for (const [p, P] of Object.entries(PRODUCTS)) {
+    if ((P.line || 'bench') !== line || !lvl(s, P.unlock)) continue;
+    if (P.wax && s.stock.wax < P.wax) continue;
+    const kinds = P.perHoney ? Object.keys(s.stock.honey).filter((f) => s.stock.honey[f] >= P.honey) : [null];
+    for (const f of kinds) {
+      const v = benchValue(s, p, f);
+      if (v > bv) { bv = v; best = [p, f]; }
+    }
+  }
+  return best;
+}
+
+/** The apprentice keeps every line busy with whatever earns most. */
 function autoBench(s) {
-  if (s.bench.length >= 3) return;
-  const best = Object.keys(s.stock.honey).sort((a, b) => FLOWERS[b].price - FLOWERS[a].price);
-  for (const f of best) if (lvl(s, 'cellar') && craft(s, 'mead', f, 1)) return;
-  if (lvl(s, 'molds') && craft(s, 'candle', null, 1)) return;
-  for (const f of best) if (lvl(s, 'labels') && craft(s, 'jar', f, 1)) return;
+  for (const [line, L] of Object.entries(LINES)) {
+    const queued = s.bench.filter((j) => lineOf(j) === line).length;
+    if (queued >= L.cap + 2) continue;
+    const b = bestJob(s, line);
+    if (b) craft(s, b[0], b[1], 1);
+  }
 }
 
 export function buyUpgrade(s, id) {
@@ -653,6 +731,11 @@ const ACH_TESTS = {
   jar100: (s) => s.stats.jars >= 100,
   candle100: (s) => s.stats.candles >= 100,
   mead10: (s) => s.stats.mead >= 10,
+  comb50: (s) => (s.stats.comb || 0) >= 50,
+  polish25: (s) => (s.stats.polish || 0) >= 25,
+  cake25: (s) => (s.stats.cakes || 0) >= 25,
+  winterSale: (s) => !!s.stats.winterSale,
+  winters5: (s) => (s.stats.goodWinters || 0) >= 5,
   queen: (s) => s.stats.queens >= 1,
   royal: (s) => s.stats.royal >= 1,
   hill: (s) => !!s.meadows.hill,
@@ -687,6 +770,7 @@ export function checkAchievements(s) {
 }
 
 // ---------- offline ----------
+const madeCount = (s) => Object.values(PRODUCTS).reduce((a, P) => a + (s.stats[P.stat] || 0), 0);
 export function offlineCapSeconds(s) {
   return (lvl(s, 'lantern') ? 16 : OFFLINE_CAP_H) * 3600;
 }
@@ -700,7 +784,7 @@ export function runOffline(s, seconds) {
   const run = Math.max(0, Math.min(seconds, cap));
   const before = {
     money: s.money, harvested: s.stats.harvested, bees: totalBees(s), stored: s.hives.reduce((a, h) => a + hiveHoney(h), 0),
-    year: seasonOf(s.t).year, jars: s.stats.jars, candles: s.stats.candles, mead: s.stats.mead,
+    year: seasonOf(s.t).year, made: madeCount(s),
   };
   const achs = [];
   let left = run;
@@ -713,7 +797,7 @@ export function runOffline(s, seconds) {
     away: seconds, counted: run, capped: seconds > cap,
     earned: s.money - before.money, harvested: s.stats.harvested - before.harvested,
     stored: s.hives.reduce((a, h) => a + hiveHoney(h), 0) - before.stored,
-    bees: totalBees(s) - before.bees, made: s.stats.jars - before.jars + s.stats.candles - before.candles + s.stats.mead - before.mead,
+    bees: totalBees(s) - before.bees, made: madeCount(s) - before.made,
     achs,
   };
 }

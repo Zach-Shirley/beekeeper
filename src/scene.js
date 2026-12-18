@@ -440,6 +440,10 @@ export function draw(g, s, m, ui, now) {
       g.stroke();
     }
   }
+  if (weather.frost) {
+    g.fillStyle = 'rgba(200,225,245,.22)';
+    g.fillRect(0, 0, W, H);
+  }
   if (season === 'winter') {
     g.fillStyle = 'rgba(255,255,255,.9)';
     for (let i = 0; i < 50; i++) {

@@ -3,7 +3,7 @@
 // harvests, sells, sows the best flower for each empty plot, buys hives, supers and upgrades
 // when it can afford them, raises queens and opens meadows. It prints when each goal was reached.
 import * as S from '../src/sim.js';
-import { FLOWERS, GOALS, MEADOWS, MEADOW_IDS, STRAINS, UPGRADES } from '../src/data.js';
+import { FLOWERS, GOALS, MEADOWS, MEADOW_IDS, LINES, PRODUCTS, STRAINS, UPGRADES } from '../src/data.js';
 
 const seeds = +(process.argv[2] || 5);
 const hours = +(process.argv[3] || 4);
@@ -37,10 +37,20 @@ function act(s) {
   S.harvestAll(s);
   // Use the bench before selling.
   const honeyKinds = Object.keys(s.stock.honey).sort((a, b) => FLOWERS[b].price - FLOWERS[a].price);
-  if (s.bench.length < 20) {
-    for (const f of honeyKinds) if (S.lvl(s, 'cellar')) S.craft(s, 'mead', f, Math.floor((s.stock.honey[f] || 0) / 3 * 0.5));
-    if (S.lvl(s, 'molds')) S.craft(s, 'candle', null, Math.floor(s.stock.wax / 0.25));
-    for (const f of honeyKinds) if (S.lvl(s, 'labels')) S.craft(s, 'jar', f, Math.min(10, Math.floor(s.stock.honey[f] || 0)));
+  // Make what open orders ask for first.
+  for (const o of s.orders) {
+    if (o.item === 'honey') continue;
+    const short = o.n - S.orderHave(s, o) - s.bench.filter((j) => j.p === o.item && j.f === o.f).length;
+    if (short > 0) S.craft(s, o.item, o.f || 'clover', short);
+  }
+  // Keep each production line busy for about a minute, like a player checking in.
+  for (const [line, L] of Object.entries(LINES)) {
+    let budget = 60 * (line === 'bench' ? S.benchRate(s) : L.cap) - s.bench.filter((j) => S.lineOf(j) === line).reduce((a, j) => a + j.left, 0);
+    for (let k = 0; k < 40 && budget > 0; k++) {
+      const b = S.bestJob(s, line);
+      if (!b || !S.craft(s, b[0], b[1], 1)) break;
+      budget -= PRODUCTS[b[0]].time;
+    }
   }
   for (const o of [...s.orders]) S.fillOrder(s, o.id);
   S.sellAll(s);

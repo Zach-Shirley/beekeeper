@@ -89,8 +89,8 @@ test('old or partial saves load', () => {
   assert.equal(S.migrate({ junk: 1 }), null);
 });
 
-test('content counts: 12 flowers, 20+ goals, at least 15 achievements', () => {
-  assert.equal(Object.keys(FLOWERS).length, 12);
+test('content counts: 18 flowers, 20+ goals, at least 15 achievements', () => {
+  assert.equal(Object.keys(FLOWERS).length, 18);
   assert.ok(GOALS.length >= 20);
   assert.ok(ACHIEVEMENTS.length >= 15);
 });
@@ -124,4 +124,27 @@ test('customers place orders; filling pays more than selling, and selling all ke
   s.orders = [{ ...o, id: 99, until: s.t + 5 }];
   run(s, 6);
   assert.ok(!s.orders.some((x) => x.id === 99));
+});
+
+test('seasonal market: honey dearer in winter, candles too; bench faster in winter', () => {
+  const s = S.newGame(10, 0);
+  const spring = S.honeyPrice(s, 'clover');
+  s.t = 3 * 150 + 1;
+  assert.ok(S.honeyPrice(s, 'clover') > spring * 1.3);
+  assert.ok(S.productPrice(s, 'candle') > 9 * 1.5);
+  assert.ok(S.benchRate(s) > S.benchSpeed(s));
+});
+
+test('every product can be made, sold and ordered', async () => {
+  const { PRODUCTS, UPGRADES } = await import('../src/data.js');
+  const s = S.newGame(11, 0);
+  s.money = 1e9;
+  for (const P of Object.values(PRODUCTS)) assert.ok(UPGRADES[P.unlock], P.unlock), S.buyUpgrade(s, P.unlock);
+  s.stock.honey.clover = 100; s.stock.wax = 50;
+  for (const [p, P] of Object.entries(PRODUCTS)) assert.equal(S.craft(s, p, 'clover', 2), 2, p);
+  run(s, 400);
+  for (const [p, P] of Object.entries(PRODUCTS)) assert.equal(S.goodCount(s, p, 'clover'), 2, p);
+  s.orders = [];
+  assert.ok(S.sellProducts(s) > 0);
+  assert.equal(S.goods(s).length, 0);
 });

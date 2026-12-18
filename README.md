@@ -2,40 +2,42 @@
 
 **Tend hives in a quiet meadow. Sow flowers, harvest a dozen kinds of honey, and sell it at your market stall.**
 
-A calm idle game for phone and desktop. Bees fly from your hives to the flowers you plant and bring the nectar home. Each flower makes its own honey at its own price. Harvest it and sell it in bulk, or bottle jars, pour beeswax candles and brew mead at the workbench. Then grow: more hives and supers, a queen-rearing yard, three more meadows and a long climb to a royal warrant.
+A calm idle game for phone and desktop. Bees fly from your hives to the flowers you plant and bring the nectar home. Each of 18 flowers makes its own honey at its own price. Harvest it and sell it in bulk, or turn it into jars, cut comb, beeswax candles, polish, mead and honey cakes. Then grow: more hives and supers, a queen-rearing yard, three more meadows and a long climb to a royal warrant.
 
 **Play it:** https://zach-shirley.github.io/beekeeper/
 
 ## How to play
 
 - **Harvest.** A hive's gauge fills as the bees bring nectar in. Tap the hive (or Harvest in the Hives tab) to take the honey. Supers add room.
-- **Sell.** The Stall tab sells honey and wax. Jar labels (1.8× the bulk price), candle molds and the mead cellar (2.6×) turn them into dearer goods.
+- **Sell.** The Stall tab sells honey and wax. Prices follow the seasons: honey fetches 35% more in winter and 10% less in the summer glut; candles sell best in autumn and winter.
+- **Make.** Shop upgrades unlock six products on three production lines. The workbench does one job at a time (jars 1.8×, cut comb 2.4×, candles, polish) and works 50% faster on long winter evenings; the cellar brews 6 barrels of mead at once and the bakehouse oven bakes 2 honey cakes. An apprentice keeps every line busy with whatever earns most.
 - **Orders.** Now and then a customer (the baker, the inn, a wedding party...) asks for a set amount of a honey, jars, candles or mead before a deadline, and pays 1.6 to 2.4 times the stall price. "Sell everything" keeps back what open orders need.
-- **Sow.** Tap a plot to sow or replant. Flowers bloom in their own seasons, and each extra kind in bloom adds 15% nectar to the whole meadow, so a mixed meadow beats a single crop. Lavender, sunflower and buckwheat need seeds first.
+- **Sow.** Tap a plot to sow or replant. Flowers bloom in their own seasons, and each extra kind in bloom adds 15% nectar to the whole meadow, so a mixed meadow beats a single crop. Lavender, sunflower, buckwheat, borage and ivy need seeds first. Ivy blooms in autumn in every meadow, handy for winter stores.
 - **Balance bees and flowers.** The Hives tab says which one is holding you back: more bees than flowers, or the other way round.
-- **Seasons.** One year is 10 minutes: spring growth, a busy summer, an autumn harvest, then winter. In winter the bees live on stored honey. Harvests from autumn onward leave a reserve in each hive (adjustable), and you can feed sugar syrup to a hive that is short. A hive that runs out shrinks.
+- **Seasons.** One year is 10 minutes: spring growth, a busy summer, an autumn harvest, then winter. In winter the bees live on stored honey. Harvests from autumn onward leave a reserve in each hive (adjustable), and you can feed sugar syrup to a hive that is short. Hard frosts make the bees burn food faster unless the hives have winter wraps. A hive that runs out shrinks.
 - **Light events.** Rain keeps the bees home for a while, a summer warm spell boosts nectar, mites slowly shrink a hive until treated, wasps rob a hive, and a crowded hive may swarm: tap the swarm to catch it in a new hive.
 - **Queens.** The queen-rearing yard raises golden (forage more), dark (hardy in winter), gentle (bigger colonies) and royal queens.
-- **Meadows.** Heather Hill (wild thyme, heather, winter heath), the Old Orchard (apple and orange blossom) and River Meadow (linden and meadowsweet), each with its own scenery.
-- **Shop.** Upgrades for hives, meadows and the market, including an extractor and a stall keeper that work while you are away.
+- **Meadows.** Heather Hill (wild thyme, rosemary, heather, winter heath), the Old Orchard (apple, acacia and orange blossom) and River Meadow (linden, sweet chestnut and meadowsweet), each with its own scenery.
+- **Shop.** 19 upgrades for hives, meadows and the market, including an extractor and a stall keeper that work while you are away.
 - **Away time.** Progress continues while you are away, capped at 8 hours (16 with the night lantern). The game shows what happened when you return.
-- 23 goals and 27 achievements. Saves in your browser.
+- 23 goals and 32 achievements. Saves in your browser.
 - Keys: Space pauses, M mutes, H harvests all, S sells everything.
 
 ## Balance
 
-`node tools/arc.mjs <seeds> <hours> [active|lazy]` plays the game with a simulated player that harvests, sells, sows a mixed meadow, buys hives, supers, upgrades and meadows, raises queens and feeds for winter. The active bot acts every 10 seconds, the lazy one once a minute. Median time to each goal (6 seeds active, 4 lazy):
+`node tools/arc.mjs <seeds> <hours> [active|lazy]` plays the game with a simulated player that harvests, sells, fills orders, keeps the production lines busy, sows a mixed meadow, buys hives, supers, upgrades and meadows, raises queens and feeds for winter. The active bot acts every 10 seconds, the lazy one once a minute. Median time to each goal (6 seeds active, 4 lazy):
 
 | Goal | Active | Lazy |
 |---|---|---|
-| Earn 500 coins | 3 min | 4 min |
-| Keep 5 hives | 14 min | 22 min |
-| Raise and install a queen | 35 min | 46 min |
-| Open Heather Hill | 50 min | 1h04 |
-| Earn 1,000,000 coins, Old Orchard | 1h46 | 2h01 |
-| Earn 10,000,000 coins | 2h03 | 2h22 |
-| Open River Meadow | 3h00 | 3h20 |
-| All 12 honeys, 26 hives, 100M coins (last goal) | 4h12 | 4h35 |
+| Earn 500 coins | 3 min | 10 min |
+| Keep 5 hives | 17 min | 24 min |
+| Raise and install a queen | 40 min | 47 min |
+| Open Heather Hill | 55 min | 1h05 |
+| Earn 1,000,000 coins, Old Orchard | 1h30 | 1h51 |
+| Earn 10,000,000 coins | 1h40 | 2h01 |
+| Open River Meadow | 2h31 | 3h04 |
+| Every honey, 26 hives | 3h13 | 4h03 |
+| Earn 250M coins (last goal) | 3h24 | 4h15 |
 
 ## Development
 
