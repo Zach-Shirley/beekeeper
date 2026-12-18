@@ -514,4 +514,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // Debug and test handle.
-window.__bee = { get s() { return s; }, S, act, ui, save, fmt };
+window.__bee = {
+  get s() { return s; }, S, act, ui, save, fmt,
+  /** Screen point of a hive (for automated play). */
+  hivePoint(id) {
+    const r = canvas.getBoundingClientRect();
+    const h = L?.hives.find((x) => x.id === id);
+    if (!h) return null;
+    const k = Math.min(r.width / W, r.height / H);
+    return { x: r.left + (r.width - W * k) / 2 + h.x * k, y: r.top + (r.height - H * k) / 2 + (h.y + 10) * k };
+  },
+};
