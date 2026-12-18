@@ -1,5 +1,5 @@
 // Beekeeper offline cache. Network first, cache fallback. Only touches caches named beekeeper-*.
-const CACHE = 'beekeeper-v12';
+const CACHE = 'beekeeper-v13';
 const FILES = ['./', 'index.html', 'style.css', 'src/game.js', 'src/sim.js', 'src/data.js', 'src/scene.js', 'src/audio.js', 'icon.svg', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

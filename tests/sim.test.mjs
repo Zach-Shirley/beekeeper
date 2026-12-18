@@ -321,3 +321,22 @@ test('favour for lingering past 3x the warrant grows slowly and continuously', (
   const next = S.nextFavourAt(s);
   assert.ok(next > s.stats.earned && Math.floor(S.favourFor(s, next * 1.0001)) === S.favourGain(s) + 1);
 });
+
+test('royal commissions come only after the warrant, pay more and are counted across sales', () => {
+  const s = S.newGame(31, 0);
+  s.meadows.home.plots[0] = { f: Object.keys(FLOWERS)[0], age: 0 };
+  for (let i = 0; i < 200; i++) assert.ok(!S.newOrder(s)?.royal, 'no royal orders before the warrant');
+  s.goal = GOALS.length;
+  const os = Array.from({ length: 300 }, () => S.newOrder(s));
+  const royal = os.filter((o) => o.royal), plain = os.filter((o) => !o.royal);
+  assert.ok(royal.length > 60 && royal.length < 150, `about a third are royal (${royal.length})`);
+  assert.ok(Math.min(...royal.map((o) => o.mult)) > Math.max(...plain.map((o) => o.mult)), 'royal premium is higher');
+  const o = royal.find((x) => x.item === 'honey');
+  s.orders = [o]; s.stock.honey[o.f] = o.n;
+  assert.ok(S.fillOrder(s, o.id) > 0);
+  assert.equal(s.stats.royal, 1);
+  S.checkAchievements?.(s);
+  s.stats.earned = 1e12;
+  const n = S.sellApiary(s, 0);
+  assert.equal(n.life.royal, 1, 'kept after a sale');
+});

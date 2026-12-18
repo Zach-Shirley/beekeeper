@@ -223,7 +223,8 @@ function notes(list) {
     if (n.kind === 'wasps') toast(`Wasps robbed hive ${n.hive}. Wasp traps in the shop stop this.`, 'red');
     if (n.kind === 'swarm') { sfx.buzz(); toast(`🐝 Hive ${n.hive} is swarming! Tap the swarm in the meadow to catch it.`, 'gold'); }
     if (n.kind === 'starving') toast(`❄ Hive ${n.hive} has run out of food. Feed it syrup!`, 'red');
-    if (n.kind === 'order') toast(`📜 New order: ${esc(n.order.who)} wants ${orderName(n.order)} for ${coins(S.orderPay(s, n.order))}. See the Stall tab.`);
+    if (n.kind === 'order' && n.order.royal) toast(`👑 Royal commission: ${esc(n.order.who)} wants ${orderName(n.order)} for ${coins(S.orderPay(s, n.order))}. See the Stall tab.`, 'gold');
+    else if (n.kind === 'order') toast(`📜 New order: ${esc(n.order.who)} wants ${orderName(n.order)} for ${coins(S.orderPay(s, n.order))}. See the Stall tab.`);
     if (n.kind === 'queen') toast(`👑 A ${STRAINS[n.strain].name} is ready in the yard.`, 'gold');
     ui.dirty = true;
   }
@@ -377,7 +378,7 @@ function stallTab() {
     for (const o of s.orders) {
       const have = S.orderHave(s, o);
       const ready = have >= o.n - 1e-9;
-      h += `<div class="card order ${ready ? 'ready' : ''}"><div class="row"><div><b>${o.who[0].toUpperCase() + o.who.slice(1)}</b> wants ${orderName(o)}
+      h += `<div class="card order ${o.royal ? 'royal' : ''} ${ready ? 'ready' : ''}"><div class="row"><div>${o.royal ? '<span class="tag q">👑 Royal commission</span> ' : ''}<b>${o.who[0].toUpperCase() + o.who.slice(1)}</b> wants ${orderName(o)}
         <div class="small muted">Pays ${coins(S.orderPay(s, o))} (${(o.mult || 2).toFixed(1)}× the stall price) · ${dur(o.until - s.t)} left · you have ${o.item === 'honey' ? lb(have) : fmt(have)}</div></div><div class="sp"></div>
         ${btn('fill', ready ? `Fill ${cost(S.orderPay(s, o))}` : 'Not yet', { a: o.id, dis: !ready, cls: ready ? 'gold' : '' })}</div></div>`;
     }
@@ -483,7 +484,7 @@ function goalsTab() {
   for (const a of ACHIEVEMENTS) h += `<div class="ach ${s.ach[a.id] != null ? 'got' : ''}"><b>${s.ach[a.id] != null ? '🏆' : '🔒'} ${a.name}</b><span>${a.blurb}</span></div>`;
   const st = s.stats;
   h += `</div><h3>Records</h3><p class="small">Honey harvested ${lb(st.harvested)} · coins earned ${coins(st.earned)} · ${Object.values(PRODUCTS).map((P) => `${fmt(st[P.stat] || 0)} ${P.plural}`).join(', ')} · ${st.goodWinters || 0} good winters · ${Object.keys(st.kinds).length}/${FLOWER_IDS.length} honeys · played ${dur(s.t)} of game time</p>
-    ${s.favour || s.runs ? `<p class="small">👑 Royal favour ${s.favour} (prices +${Math.round(s.favour * 10)}%, flowers +${Math.round(s.favour * 5)}%) · apiaries sold ${s.runs || 0} · coins earned in all ${coins((s.life?.earned || 0) + st.earned)}${s.life?.bestRun ? ` · fastest warrant ${dur(s.life.bestRun)}` : ''}</p>` : ''}
+    ${s.favour || s.runs ? `<p class="small">👑 Royal favour ${s.favour} (prices +${Math.round(s.favour * 10)}%, flowers +${Math.round(s.favour * 5)}%) · apiaries sold ${s.runs || 0} · coins earned in all ${coins((s.life?.earned || 0) + st.earned)}${s.life?.bestRun ? ` · fastest warrant ${dur(s.life.bestRun)}` : ''}${s.life?.royal ? ` · royal commissions ${s.life.royal}` : ''}</p>` : ''}
     <p class="small muted">Keys: Space pauses, M mutes, H harvests all, S sells everything. Saves in this browser.</p>${btn('reset', 'Start a new apiary', { cls: 'mini red' })}`;
   return h;
 }

@@ -1,7 +1,7 @@
 // Beekeeper simulation. Pure functions over a plain JSON state, so it can be saved,
 // tested in Node and driven by the balance bot (tools/arc.mjs).
 import {
-  ACHIEVEMENTS, BEE, BREED_UNLOCKS, CUSTOMERS, FAVOUR, ORDERS, STARS, DEFAULT_RESERVE, FLOWERS, FLOWER_IDS, GOALS, HIVE, MEADOWS, MEADOW_IDS, OFFLINE_CAP_H,
+  ACHIEVEMENTS, BEE, BREED_UNLOCKS, CUSTOMERS, FAVOUR, ORDERS, ROYAL_ORDERS, STARS, DEFAULT_RESERVE, FLOWERS, FLOWER_IDS, GOALS, HIVE, MEADOWS, MEADOW_IDS, OFFLINE_CAP_H,
   HONEY_SEASON, LINES, PRODUCTS, SAVE_VERSION, SYRUP, SEASONS, SEASON_LEN, STRAINS, UPGRADES, WAX_PER_LB, WAX_PRICE, YEAR_LEN,
 } from './data.js';
 
@@ -137,7 +137,7 @@ export function sellApiary(s, now = Date.now()) {
   n.favour = (s.favour || 0) + gain;
   n.runs = (s.runs || 0) + 1;
   n.ach = { ...s.ach };
-  n.life = { earned: (s.life?.earned || 0) + s.stats.earned, bestRun: Math.min(s.life?.bestRun ?? Infinity, s.warrantAt ?? s.t) };
+  n.life = { ...s.life, earned: (s.life?.earned || 0) + s.stats.earned, bestRun: Math.min(s.life?.bestRun ?? Infinity, s.warrantAt ?? s.t) };
   n.starsSeen = 0;
   n.breeds = { ...(s.breeds || {}) };
   unlockBreeds(n);
@@ -569,7 +569,10 @@ export function newOrder(s) {
   if (!kinds.length) return null;
   const f = kinds[Math.floor(rand(s) * kinds.length)];
   // Size scales with what the apiary can produce in a few minutes.
-  const scale = Math.max(4, s.hives.length * 6);
+  // After the warrant, some orders are royal commissions: bigger, longer-lived and better paid.
+  const royal = s.goal >= GOALS.length && rand(s) < ROYAL_ORDERS.chance;
+  const life = royal ? ROYAL_ORDERS.life : 1;
+  const scale = Math.max(4, s.hives.length * 6) * (royal ? ROYAL_ORDERS.size : 1);
   const made = Object.entries(PRODUCTS).filter(([, P]) => lvl(s, P.unlock));
   let o;
   if (made.length && rand(s) < 0.6) {
@@ -580,13 +583,15 @@ export function newOrder(s) {
     // Never more than the line can make in about half the order's shortest life.
     const L = LINES[P.line || 'bench'];
     const speed = (P.line || 'bench') === 'bench' ? benchSpeed(s) : L.speed;
-    n = Math.min(n, Math.max(L.cap, Math.floor((ORDERS.lifeMin * 0.6 * speed) / P.time) * L.cap));
+    n = Math.min(n, Math.max(L.cap, Math.floor((ORDERS.lifeMin * life * 0.6 * speed) / P.time) * L.cap));
     o = { item: p, f: P.perHoney ? f : null, n };
   } else o = { item: 'honey', f, n: Math.max(3, Math.round(scale)) };
   // Customers pay a premium over the stall's price at the time you fill the order.
-  o.mult = Math.round((1.6 + rand(s) * 0.8) * 10) / 10;
-  o.who = CUSTOMERS[Math.floor(rand(s) * CUSTOMERS.length)];
-  o.until = s.t + ORDERS.lifeMin + rand(s) * (ORDERS.lifeMax - ORDERS.lifeMin);
+  o.mult = Math.round((1.6 + rand(s) * 0.8 + (royal ? ROYAL_ORDERS.bonus : 0)) * 10) / 10;
+  const who = royal ? ROYAL_ORDERS.who : CUSTOMERS;
+  o.who = who[Math.floor(rand(s) * who.length)];
+  o.until = s.t + (ORDERS.lifeMin + rand(s) * (ORDERS.lifeMax - ORDERS.lifeMin)) * life;
+  if (royal) o.royal = true;
   o.id = (s.stats.orderIds = (s.stats.orderIds || 0) + 1);
   return o;
 }
@@ -614,6 +619,7 @@ export function fillOrder(s, id) {
   s.orders.splice(i, 1);
   earn(s, pay);
   s.stats.orders = (s.stats.orders || 0) + 1;
+  if (o.royal) { s.stats.royal = (s.stats.royal || 0) + 1; s.life.royal = (s.life.royal || 0) + 1; }
   return pay;
 }
 
@@ -878,6 +884,9 @@ const ACH_TESTS = {
   storm: (s) => s.stats.rains >= 10,
   swarm: (s) => s.stats.swarms >= 1,
   order1: (s) => (s.stats.orders || 0) >= 1,
+  royal1: (s) => (s.life?.royal || 0) >= 1,
+  royal10: (s) => (s.life?.royal || 0) >= 10,
+  royal30: (s) => (s.life?.royal || 0) >= 30,
   order25: (s) => (s.stats.orders || 0) >= 25,
   order100: (s) => (s.stats.orders || 0) >= 100,
 };

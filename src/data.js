@@ -106,6 +106,8 @@ export const FAVOUR = { per: 2.5e7, price: 0.1, forage: 0.05, warrant: 2.5e8, wa
 
 /** Customer orders at the stall. */
 export const ORDERS = { first: 45, gapMin: 50, gapMax: 110, max: 3, lifeMin: 150, lifeMax: 260 };
+/** After the royal warrant, some orders come from the court: bigger, slower, and better paid. */
+export const ROYAL_ORDERS = { chance: 0.35, size: 3, life: 1.5, bonus: 1.5, who: ['the palace kitchen', 'the royal chapel', "the Queen's table", 'the royal nursery', 'a state banquet'] };
 export const CUSTOMERS = ['the baker', 'a tea shop', 'the inn', 'a chemist', 'the vicarage', 'a candle maker', 'the school fete', 'a wedding party', 'the mill', 'a sweet shop', 'the doctor', 'a cheesemonger'];
 
 /** Queen strains, raised in the queen-rearing yard. */
@@ -192,6 +194,9 @@ export const ACHIEVEMENTS = [
   { id: 'breedAll', name: 'Studbook', blurb: 'Unlock all five heritage breeds.' },
   { id: 'crownHive', name: 'Crowned', blurb: 'Install a Crown-line queen.' },
   { id: 'prestige1', name: 'A fresh start', blurb: 'Sell your apiary for royal favour.' },
+  { id: 'royal1', name: 'By appointment', blurb: 'Fill a royal commission.' },
+  { id: 'royal10', name: 'Court supplier', blurb: 'Fill 10 royal commissions.' },
+  { id: 'royal30', name: 'Purveyor to the crown', blurb: 'Fill 30 royal commissions.' },
   { id: 'prestige3', name: 'Thrice sold', blurb: 'Sell your apiary three times.' },
   { id: 'favour20', name: 'Royal favourite', blurb: 'Hold 20 points of royal favour.' },
   { id: 'star1', name: 'Warrant star', blurb: 'Earn a star on your royal warrant.' },

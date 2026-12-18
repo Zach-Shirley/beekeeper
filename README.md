@@ -20,8 +20,8 @@ A calm idle game for phone and desktop. Bees fly from your hives to the flowers 
 - **Meadows.** Heather Hill (wild thyme, rosemary, heather, winter heath), the Old Orchard (apple, acacia and orange blossom) and River Meadow (linden, sweet chestnut and meadowsweet), each with its own scenery.
 - **Shop.** 19 upgrades for hives, meadows and the market, including an extractor and a stall keeper that work while you are away.
 - **Away time.** Progress continues while you are away, capped at 8 hours (16 with the night lantern). The game shows what happened when you return.
-- 23 goals and 41 achievements.
-- **After the royal warrant** the game keeps going: the Royal Garden opens (1B coins, grows every flower), and each further 10× in coins earned adds a star to the warrant, each raising every stall price by 10%.
+- 23 goals and 44 achievements.
+- **After the royal warrant** the game keeps going: the Royal Garden opens (1B coins, grows every flower), and each further 10× in coins earned adds a star to the warrant, each raising every stall price by 10%. About a third of new orders become **royal commissions** (purple cards): three times the size, half again as long to fill, and about 1.5× more over the stall price. Three achievements count them across sales. Measured with the chained sim over 14 hours (3 seeds, before and after): the active bot made 6 sales each time with late runs at 1h31 either way, and the lazy bot made 4–5 sales with late runs at about 1h52–2h05 either way. The change gives late players something to do without speeding the prestige loop.
 - **Sell the apiary** (Goals tab, after the warrant) to start again with one hive and keep royal favour for good: floor(√(coins earned this run ÷ 25M)) points (slower past 3× the warrant target), each adding 10% to every price and 5% to every flower. Achievements and lifetime records carry over. Selling at the warrant gives about 3 points; staying on gives more, but coins beyond 3× the warrant target count far less. Saves in your browser.
 - Keys: Space pauses, M mutes, H harvests all, S sells everything.
 

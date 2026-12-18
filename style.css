@@ -115,5 +115,7 @@ main { display: flex; flex-direction: column; }
 }
 .card.order { border-left: 4px solid #c9a56b; }
 .card.order.ready { border-left-color: var(--green); background: #f4faea; }
+.card.order.royal { border-left-color: #a06ad6; background: #faf4ff; }
+.card.order.royal.ready { border-left-color: var(--green); }
 .badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #c9a56b; color: #fff; font-size: 11.5px; font-weight: 700; line-height: 18px; text-align: center; }
 .badge.ready { background: var(--green); }
