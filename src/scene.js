@@ -6,8 +6,8 @@ export let W = 800;
 export let H = 460;
 /** Narrow screens get a narrower, taller meadow so hives and flowers stay big enough to tap. */
 export function setSize(cssW, cssH) {
-  W = cssW < 600 ? 520 : 800;
-  H = Math.round(Math.max(400, Math.min(720, (W * cssH) / Math.max(1, cssW))));
+  W = cssW < 600 ? 470 : cssW / Math.max(1, cssH) < 1.25 ? 640 : 800;
+  H = Math.round(Math.max(400, Math.min(560, (W * cssH) / Math.max(1, cssW))));
 }
 const Y = () => H - 460; // vertical offset for the ground layout
 
@@ -29,7 +29,7 @@ export function layout(s, m) {
   const hs = S.hivesIn(s, m);
   const max = MEADOWS[m].hives;
   const hv = hs.map((h, i) => {
-    const gap = Math.min(110, (W - 50) / max);
+    const gap = Math.min(130, (W - 50) / Math.max(hs.length, Math.min(max, 4)));
     const x = W / 2 - ((hs.length - 1) * gap) / 2 + i * gap;
     return { id: h.id, x, y: 300 + Y() };
   });
@@ -108,9 +108,9 @@ function drawHive(g, h, x, y, full, sel, tsec) {
     g.setLineDash([]);
   }
   g.fillStyle = 'rgba(60,40,20,.75)';
-  g.font = '11px system-ui, sans-serif';
+  g.font = 'bold 13px system-ui, sans-serif';
   g.textAlign = 'center';
-  g.fillText(`${h.id}`, x, baseY + 26);
+  g.fillText(`${h.id}`, x, baseY + 28);
   return top;
 }
 
@@ -171,25 +171,71 @@ function drawPlot(g, p, pos, season, idx, tsec, colors) {
     g.moveTo(fx, fy + 10);
     g.lineTo(fx + sway, fy);
     g.stroke();
-    if (bloom) {
-      g.fillStyle = F.color;
-      for (let a = 0; a < 5; a++) {
-        const an = (a / 5) * Math.PI * 2;
-        g.beginPath();
-        g.arc(fx + sway + Math.cos(an) * 3, fy + Math.sin(an) * 3, 2.6, 0, Math.PI * 2);
-        g.fill();
-      }
-      g.fillStyle = F.center;
-      g.beginPath();
-      g.arc(fx + sway, fy, 1.8, 0, Math.PI * 2);
-      g.fill();
-    } else {
+    if (bloom) flowerHead(g, F, fx + sway, fy);
+    else {
       g.fillStyle = season === 'winter' ? '#b9c4b9' : colors.dark;
       g.beginPath();
       g.arc(fx + sway, fy, 2, 0, Math.PI * 2);
       g.fill();
     }
   }
+}
+
+function dot(g, x, y, r) {
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.fill();
+}
+
+/** Each flower has its own silhouette so meadows read at a glance. */
+function flowerHead(g, F, x, y) {
+  const shape = F.shape || 'blossom';
+  if (shape === 'spike') {
+    g.fillStyle = F.color;
+    for (let k = 0; k < 4; k++) dot(g, x + (k % 2 ? 0.8 : -0.8), y - k * 3.2, 2.1 - k * 0.25);
+    g.fillStyle = F.center;
+    dot(g, x, y - 10, 1);
+    return;
+  }
+  if (shape === 'big') {
+    g.fillStyle = F.color;
+    for (let a = 0; a < 8; a++) {
+      const an = (a / 8) * Math.PI * 2;
+      dot(g, x + Math.cos(an) * 4.2, y + Math.sin(an) * 4.2, 2.4);
+    }
+    g.fillStyle = F.center;
+    dot(g, x, y, 3.2);
+    return;
+  }
+  if (shape === 'puff') {
+    g.fillStyle = F.center;
+    dot(g, x, y, 3.6);
+    g.fillStyle = F.color;
+    dot(g, x, y - 0.5, 3);
+    return;
+  }
+  if (shape === 'clover') {
+    g.fillStyle = F.center;
+    dot(g, x - 1.6, y + 0.6, 2.2);
+    dot(g, x + 1.6, y + 0.6, 2.2);
+    g.fillStyle = F.color;
+    dot(g, x, y - 1.2, 2.4);
+    return;
+  }
+  if (shape === 'cluster') {
+    g.fillStyle = F.color;
+    for (let k = 0; k < 6; k++) dot(g, x - 3.5 + k * 1.4, y - Math.sin((k / 5) * Math.PI) * 2.6, 1.6);
+    g.fillStyle = F.center;
+    dot(g, x, y - 2.2, 1.1);
+    return;
+  }
+  g.fillStyle = F.color;
+  for (let a = 0; a < 5; a++) {
+    const an = (a / 5) * Math.PI * 2;
+    dot(g, x + Math.cos(an) * 3, y + Math.sin(an) * 3, 2.6);
+  }
+  g.fillStyle = F.center;
+  dot(g, x, y, 1.8);
 }
 
 function roundRect(g, x, y, w, h, r) {
@@ -240,7 +286,8 @@ export function draw(g, s, m, ui, now) {
 
   // sky
   const sky = g.createLinearGradient(0, 0, 0, 260 + Y());
-  sky.addColorStop(0, weather.rain ? '#9fb0bd' : C.sky);
+  ui.skyTop = weather.rain ? '#9fb0bd' : C.sky;
+  sky.addColorStop(0, ui.skyTop);
   sky.addColorStop(1, '#fdf6e3');
   g.fillStyle = sky;
   g.fillRect(0, 0, W, H);
@@ -305,7 +352,7 @@ export function draw(g, s, m, ui, now) {
   s.meadows[m].plots.forEach((p, i) => drawPlot(g, p, L.plots[i], season, i, tsec, C));
   // hives
   const hs = S.hivesIn(s, m);
-  const hk = Math.min(1, (L.hives.length > 1 ? Math.abs(L.hives[1].x - L.hives[0].x) : 110) / 84);
+  const hk = (ui.hk = Math.min(1.3, (L.hives.length > 1 ? Math.abs(L.hives[1].x - L.hives[0].x) : 130) / 84));
   hs.forEach((h, i) => {
     g.save();
     g.translate(L.hives[i].x, L.hives[i].y + 40);
@@ -481,8 +528,9 @@ export function hitTest(s, m, L, ui, x, y) {
   const hs = S.hivesIn(s, m);
   for (let i = 0; i < L.hives.length; i++) {
     const h = L.hives[i];
-    const tall = 40 + 16 * hs[i].supers + 20;
-    if (Math.abs(x - h.x) < 40 && y <= h.y + 44 && y >= h.y + 22 - tall) return { kind: 'hive', id: h.id };
+    const k = ui.hk || 1;
+    const tall = (40 + 16 * hs[i].supers + 24) * k;
+    if (Math.abs(x - h.x) < 40 * k && y <= h.y + 44 && y >= h.y + 26 - tall) return { kind: 'hive', id: h.id };
   }
   return null;
 }

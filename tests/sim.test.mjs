@@ -104,3 +104,24 @@ test('every action spends money correctly and refuses when broke', () => {
   assert.equal(S.buildHive(s, 'home'), true);
   assert.equal(s.money, 40);
 });
+
+test('customers place orders; filling pays more than selling, and selling all keeps their stock', () => {
+  const s = S.newGame(9, 0);
+  run(s, 200);
+  assert.ok(s.orders.length >= 1, 'an order arrived');
+  const o = s.orders[0];
+  o.item = 'honey'; o.f = 'clover'; o.n = 5; o.mult = 2;
+  s.orders = [o];
+  s.stock.honey.clover = 8;
+  S.sellAll(s);
+  assert.ok(Math.abs(s.stock.honey.clover - 5) < 1e-9, 'kept 5 lb for the order');
+  const before = s.money;
+  const pay = S.fillOrder(s, o.id);
+  assert.ok(Math.abs(pay - 5 * S.honeyPrice(s, 'clover') * 2) < 0.1);
+  assert.ok(Math.abs(s.money - before - pay) < 1e-9);
+  assert.equal(s.stats.orders, 1);
+  // Orders expire.
+  s.orders = [{ ...o, id: 99, until: s.t + 5 }];
+  run(s, 6);
+  assert.ok(!s.orders.some((x) => x.id === 99));
+});

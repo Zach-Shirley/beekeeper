@@ -19,18 +19,18 @@ export const OFFLINE_CAP_H = 8;
  * `rate` is lb of nectar a second a patch can give; `cost` is the price to sow a patch.
  */
 export const FLOWERS = {
-  dandelion: { name: 'Dandelion', honey: 'Dandelion honey', color: '#f4c430', center: '#e0a800', cost: 4, rate: 0.1, price: 4, seasons: ['spring', 'autumn'], meadows: ['home'] },
-  clover: { name: 'Clover', honey: 'Clover honey', color: '#f2f2f2', center: '#e6a3c2', cost: 12, rate: 0.14, price: 8, seasons: ['spring', 'summer'], meadows: ['home', 'hill', 'orchard', 'river'] },
-  lavender: { name: 'Lavender', honey: 'Lavender honey', color: '#9b7fd4', center: '#6e55a8', cost: 80, rate: 0.16, price: 20, seasons: ['summer'], meadows: ['home', 'hill', 'river'], seed: 200 },
-  sunflower: { name: 'Sunflower', honey: 'Sunflower honey', color: '#f6b51e', center: '#6b3f1d', cost: 300, rate: 0.26, price: 36, seasons: ['summer', 'autumn'], meadows: ['home', 'orchard', 'river'], seed: 1000 },
-  buckwheat: { name: 'Buckwheat', honey: 'Buckwheat honey', color: '#f7efe4', center: '#b55a3c', cost: 1500, rate: 0.22, price: 80, seasons: ['summer', 'autumn'], meadows: ['home', 'hill', 'river'], seed: 5000 },
-  thyme: { name: 'Wild thyme', honey: 'Thyme honey', color: '#d8a1d8', center: '#8a4f8a', cost: 6000, rate: 0.2, price: 180, seasons: ['spring', 'summer'], meadows: ['hill'] },
-  heather: { name: 'Heather', honey: 'Heather honey', color: '#c45a9c', center: '#7a2d5e', cost: 25000, rate: 0.24, price: 400, seasons: ['autumn'], meadows: ['hill'] },
-  winterheath: { name: 'Winter heath', honey: 'Winter heath honey', color: '#e98bb0', center: '#a8456f', cost: 80000, rate: 0.12, price: 800, seasons: ['winter'], meadows: ['hill', 'orchard'] },
-  orange: { name: 'Orange blossom', honey: 'Orange blossom honey', color: '#fffaf0', center: '#f29b38', cost: 500000, rate: 0.32, price: 2000, seasons: ['spring'], meadows: ['orchard'] },
-  apple: { name: 'Apple blossom', honey: 'Apple honey', color: '#f8d3dc', center: '#d97a8f', cost: 150000, rate: 0.28, price: 900, seasons: ['spring', 'summer'], meadows: ['orchard'] },
-  linden: { name: 'Linden', honey: 'Linden honey', color: '#e3edb0', center: '#9bb04a', cost: 2500000, rate: 0.48, price: 5000, seasons: ['summer'], meadows: ['river'] },
-  meadowsweet: { name: 'Meadowsweet', honey: 'Meadowsweet honey', color: '#fbf7e8', center: '#d8cfa0', cost: 8000000, rate: 0.44, price: 12000, seasons: ['summer', 'autumn'], meadows: ['river'] },
+  dandelion: { name: 'Dandelion', honey: 'Dandelion honey', color: '#f4c430', center: '#e0a800', cost: 4, rate: 0.1, price: 4, seasons: ['spring', 'autumn'], meadows: ['home'], shape: 'puff' },
+  clover: { name: 'Clover', honey: 'Clover honey', color: '#f2f2f2', center: '#e6a3c2', cost: 12, rate: 0.14, price: 8, seasons: ['spring', 'summer'], meadows: ['home', 'hill', 'orchard', 'river'], shape: 'clover' },
+  lavender: { name: 'Lavender', honey: 'Lavender honey', color: '#9b7fd4', center: '#6e55a8', cost: 80, rate: 0.16, price: 20, seasons: ['summer'], meadows: ['home', 'hill', 'river'], seed: 200, shape: 'spike' },
+  sunflower: { name: 'Sunflower', honey: 'Sunflower honey', color: '#f6b51e', center: '#6b3f1d', cost: 300, rate: 0.26, price: 36, seasons: ['summer', 'autumn'], meadows: ['home', 'orchard', 'river'], seed: 1000, shape: 'big' },
+  buckwheat: { name: 'Buckwheat', honey: 'Buckwheat honey', color: '#f7efe4', center: '#b55a3c', cost: 1500, rate: 0.22, price: 80, seasons: ['summer', 'autumn'], meadows: ['home', 'hill', 'river'], seed: 5000, shape: 'cluster' },
+  thyme: { name: 'Wild thyme', honey: 'Thyme honey', color: '#d8a1d8', center: '#8a4f8a', cost: 6000, rate: 0.2, price: 180, seasons: ['spring', 'summer'], meadows: ['hill'], shape: 'cluster' },
+  heather: { name: 'Heather', honey: 'Heather honey', color: '#c45a9c', center: '#7a2d5e', cost: 25000, rate: 0.24, price: 400, seasons: ['autumn'], meadows: ['hill'], shape: 'spike' },
+  winterheath: { name: 'Winter heath', honey: 'Winter heath honey', color: '#e98bb0', center: '#a8456f', cost: 80000, rate: 0.12, price: 800, seasons: ['winter'], meadows: ['hill', 'orchard'], shape: 'spike' },
+  orange: { name: 'Orange blossom', honey: 'Orange blossom honey', color: '#fffaf0', center: '#f29b38', cost: 500000, rate: 0.32, price: 2000, seasons: ['spring'], meadows: ['orchard'], shape: 'blossom' },
+  apple: { name: 'Apple blossom', honey: 'Apple honey', color: '#f8d3dc', center: '#d97a8f', cost: 150000, rate: 0.28, price: 900, seasons: ['spring', 'summer'], meadows: ['orchard'], shape: 'blossom' },
+  linden: { name: 'Linden', honey: 'Linden honey', color: '#e3edb0', center: '#9bb04a', cost: 2500000, rate: 0.48, price: 5000, seasons: ['summer'], meadows: ['river'], shape: 'cluster' },
+  meadowsweet: { name: 'Meadowsweet', honey: 'Meadowsweet honey', color: '#fbf7e8', center: '#d8cfa0', cost: 8000000, rate: 0.44, price: 12000, seasons: ['summer', 'autumn'], meadows: ['river'], shape: 'cluster' },
 };
 export const FLOWER_IDS = Object.keys(FLOWERS);
 
@@ -77,6 +77,10 @@ export const PRODUCTS = {
   mead: { name: 'Mead', emoji: '🍷', time: 40, honey: 3, wax: 0, cost: 2, mult: 2.6, unlock: 'cellar' },
 };
 export const WAX_PRICE = 5;
+
+/** Customer orders at the stall. */
+export const ORDERS = { first: 45, gapMin: 50, gapMax: 110, max: 3, lifeMin: 150, lifeMax: 260 };
+export const CUSTOMERS = ['the baker', 'a tea shop', 'the inn', 'a chemist', 'the vicarage', 'a candle maker', 'the school fete', 'a wedding party', 'the mill', 'a sweet shop', 'the doctor', 'a cheesemonger'];
 
 /** Queen strains, raised in the queen-rearing yard. */
 export const STRAINS = {
@@ -134,18 +138,21 @@ export const ACHIEVEMENTS = [
   { id: 'earn100m', name: 'Royal warrant', blurb: 'Earn 100,000,000 coins in total.' },
   { id: 'storm', name: 'Weathered', blurb: 'Ride out 10 rain showers.' },
   { id: 'swarm', name: 'Swarm catcher', blurb: 'Catch a swarm into a new hive.' },
+  { id: 'order1', name: 'Made to order', blurb: 'Fill a customer order at the stall.' },
+  { id: 'order25', name: 'Regulars', blurb: 'Fill 25 customer orders.' },
+  { id: 'order100', name: 'Talk of the market', blurb: 'Fill 100 customer orders.' },
 ];
 
 /** The long arc: goals shown one at a time. `test(s)` reads derived stats from sim.js. */
 export const GOALS = [
   { id: 'g1', text: 'Harvest your first honey', test: (g) => g.harvested >= 1 },
-  { id: 'g2', text: 'Sow 4 flower patches', test: (g) => g.patches >= 4 },
-  { id: 'g3', text: 'Build a second hive', test: (g) => g.hives >= 2 },
+  { id: 'g2', text: 'Sow 4 flower patches', hint: 'tap an empty plot: dandelion 4¢, clover 12¢', test: (g) => g.patches >= 4 },
+  { id: 'g3', text: 'Build a second hive', hint: 'Hives tab, 60¢', test: (g) => g.hives >= 2 },
   { id: 'g4', text: 'Earn 500 coins', test: (g) => g.earned >= 500 },
-  { id: 'g5', text: 'Bottle 20 jars of honey', test: (g) => g.jars >= 20 },
-  { id: 'g6', text: 'Bring your bees through a winter', test: (g) => g.winters >= 1 },
+  { id: 'g5', text: 'Bottle 20 jars of honey', hint: 'buy Jar labels in the Shop', test: (g) => g.jars >= 20 },
+  { id: 'g6', text: 'Bring your bees through a winter', hint: 'no hive may run out of food', test: (g) => g.winters >= 1 },
   { id: 'g7', text: 'Keep 5 hives', test: (g) => g.hives >= 5 },
-  { id: 'g8', text: 'Raise and install a queen', test: (g) => g.queens >= 1 },
+  { id: 'g8', text: 'Raise and install a queen', hint: 'Queen-rearing yard in the Shop', test: (g) => g.queens >= 1 },
   { id: 'g9', text: 'Open Heather Hill', test: (g) => g.meadows >= 2 },
   { id: 'g10', text: 'Harvest heather honey', test: (g) => g.kinds.includes('heather') },
   { id: 'g11', text: 'Earn 100,000 coins', test: (g) => g.earned >= 1e5 },

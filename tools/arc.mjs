@@ -42,6 +42,7 @@ function act(s) {
     if (S.lvl(s, 'molds')) S.craft(s, 'candle', null, Math.floor(s.stock.wax / 0.25));
     for (const f of honeyKinds) if (S.lvl(s, 'labels')) S.craft(s, 'jar', f, Math.min(10, Math.floor(s.stock.honey[f] || 0)));
   }
+  for (const o of [...s.orders]) S.fillOrder(s, o.id);
   S.sellAll(s);
   if (s.swarm) S.catchSwarm(s);
   for (const h of s.hives) if (h.mites) S.treatMites(s, h.id);

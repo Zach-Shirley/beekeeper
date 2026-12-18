@@ -10,6 +10,7 @@ A calm idle game for phone and desktop. Bees fly from your hives to the flowers 
 
 - **Harvest.** A hive's gauge fills as the bees bring nectar in. Tap the hive (or Harvest in the Hives tab) to take the honey. Supers add room.
 - **Sell.** The Stall tab sells honey and wax. Jar labels (1.8× the bulk price), candle molds and the mead cellar (2.6×) turn them into dearer goods.
+- **Orders.** Now and then a customer (the baker, the inn, a wedding party...) asks for a set amount of a honey, jars, candles or mead before a deadline, and pays 1.6 to 2.4 times the stall price. "Sell everything" keeps back what open orders need.
 - **Sow.** Tap a plot to sow or replant. Flowers bloom in their own seasons, and each extra kind in bloom adds 15% nectar to the whole meadow, so a mixed meadow beats a single crop. Lavender, sunflower and buckwheat need seeds first.
 - **Balance bees and flowers.** The Hives tab says which one is holding you back: more bees than flowers, or the other way round.
 - **Seasons.** One year is 10 minutes: spring growth, a busy summer, an autumn harvest, then winter. In winter the bees live on stored honey. Harvests from autumn onward leave a reserve in each hive (adjustable), and you can feed sugar syrup to a hive that is short. A hive that runs out shrinks.
@@ -18,7 +19,7 @@ A calm idle game for phone and desktop. Bees fly from your hives to the flowers 
 - **Meadows.** Heather Hill (wild thyme, heather, winter heath), the Old Orchard (apple and orange blossom) and River Meadow (linden and meadowsweet).
 - **Shop.** Upgrades for hives, meadows and the market, including an extractor and a stall keeper that work while you are away.
 - **Away time.** Progress continues while you are away, capped at 8 hours (16 with the night lantern). The game shows what happened when you return.
-- 20 goals and 24 achievements. Saves in your browser.
+- 20 goals and 27 achievements. Saves in your browser.
 - Keys: Space pauses, M mutes, H harvests all, S sells everything.
 
 ## Balance
@@ -27,16 +28,16 @@ A calm idle game for phone and desktop. Bees fly from your hives to the flowers 
 
 | Goal | Active | Lazy |
 |---|---|---|
-| Earn 500 coins | 3 min | 10 min |
-| Keep 5 hives | 21 min | 24 min |
-| Raise and install a queen | 42 min | 54 min |
-| Open Heather Hill | 57 min | 1h13 |
-| Earn 1,000,000 coins, Old Orchard | 1h55 | 2h17 |
-| Open River Meadow | 4h02 | 4h32 |
-| All 12 honeys, 26 hives, 100M coins (last goal) | 4h52 | 5h25 |
+| Earn 500 coins | 3 min | 4 min |
+| Keep 5 hives | 14 min | 22 min |
+| Raise and install a queen | 35 min | 46 min |
+| Open Heather Hill | 50 min | 1h04 |
+| Earn 1,000,000 coins, Old Orchard | 1h46 | 2h01 |
+| Open River Meadow | 3h44 | 4h12 |
+| All 12 honeys, 26 hives, 100M coins (last goal) | 4h33 | 5h03 |
 
 ## Development
 
-No build step: plain ES modules. `node tools/serve.mjs 5463 /play/beekeeper/` serves it under a hub-style path. `npm test` runs the simulation tests (Node 20+).
+No build step: plain ES modules. `node tools/serve.mjs 5463 /play/beekeeper/` serves it under a hub-style path. `npm test` runs the simulation tests (Node 20+). `node tools/playtest.mjs <url>` runs a headless, muted smoke play at 375x812 touch and 1280x800, plus an old-save load (needs the `playwright` dev dependency).
 
 All rights reserved; source is public to read.
