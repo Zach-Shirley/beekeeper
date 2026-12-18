@@ -248,14 +248,16 @@ function updateTop() {
   $('#money').textContent = coins(s.money);
   const hist = ui.earnHist || [];
   const rate = hist.length > 1 ? ((hist.at(-1).e - hist[0].e) / Math.max(1, hist.at(-1).t - hist[0].t)) * 60 : 0;
-  $('#rate').textContent = rate > 0.05 ? `+${coins(rate)}/min` : '';
+  const span = hist.length > 1 ? hist.at(-1).t - hist[0].t : 0;
+  ui.rate = span >= 20 ? rate : 0;
+  $('#rate').textContent = span >= 20 && rate > 0.05 ? `+${coins(rate)}/min` : '';
   $('#season').textContent = se.id === 'autumn' ? `${SEASON_NAMES[se.id]} · ❄ in ${clock((1 - se.frac) * SEASON_LEN)}` : `${SEASON_NAMES[se.id]} · year ${se.year}`;
   $('#seasonBar').style.width = `${(se.frac * 100).toFixed(1)}%`;
   $('#seasonBar').className = se.id;
   $('#muteBtn').textContent = muted ? '🔇' : '🔊';
   $('#muteBtn').setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
   const goal = S.currentGoal(s);
-  $('#goal').innerHTML = goal ? `<span>${s.favour ? `👑${s.favour} · ` : ''}Goal ${s.goal + 1}/${GOALS.length}</span> ${esc(goalText(goal))}${goal.hint && !s.runs ? ` <i>(${esc(goal.hint)})</i>` : ''}` : `<span>Royal warrant${S.stars(s) ? ` ${'★'.repeat(Math.min(S.stars(s), 5))}${S.stars(s) > 5 ? `×${S.stars(s)}` : ''}` : ''}</span> Next star at ${coins(S.nextStarAt(s))} earned (+10% on every price each)${s.meadows.royal ? '' : '. The Royal Garden is open to you'}. Or sell the apiary for +${S.favourGain(s)} 👑 favour (Goals tab).`;
+  $('#goal').innerHTML = goal ? `<span>${s.favour ? `👑${s.favour} · ` : ''}Goal ${s.goal + 1}/${GOALS.length}</span> ${esc(goalText(goal))}${goalHint(goal) ? ` <i>(${esc(goalHint(goal))})</i>` : ''}` : `<span>Royal warrant${S.stars(s) ? ` ${'★'.repeat(Math.min(S.stars(s), 5))}${S.stars(s) > 5 ? `×${S.stars(s)}` : ''}` : ''}</span> Next star at ${coins(S.nextStarAt(s))} earned (+10% on every price each)${s.meadows.royal ? '' : '. The Royal Garden is open to you'}. Or sell the apiary for +${S.favourGain(s)} 👑 favour (Goals tab).`;
   const w = S.weatherNow(s);
   $('#weather').textContent = w.rain ? '🌧' : w.heat ? '☀️' : w.frost ? '🥶' : '';
   // meadow switcher
@@ -375,7 +377,7 @@ const SEASON_NOTE = { winter: 'Winter market: honey fetches 35% more, candles 60
 
 function craftButtons(f, v) {
   return Object.entries(PRODUCTS).filter(([, P]) => P.perHoney && S.lvl(s, P.unlock))
-    .map(([p, P]) => btn('craft', `${P.emoji} ${P.short} ×${P.honey >= 2 ? 3 : 10} <small>${coins(S.productPrice(s, p, f))} ea</small>`, { a: p, b: f, n: P.honey >= 2 ? 3 : 10, dis: v < P.honey || s.stock.wax < P.wax, cls: 'mini' })).join('');
+    .map(([p, P]) => btn('craft', `${P.emoji} ${P.short} ×${P.honey >= 2 ? 3 : 10} <small>${coins(S.productPrice(s, p, f))} ea</small>`, { a: p, b: f, n: P.honey >= 2 ? 3 : 10, dis: v < P.honey || s.stock.wax < P.wax, cls: p === 'jar' && S.currentGoal(s)?.id === 'g5' ? 'mini gold' : 'mini' })).join('');
 }
 
 function stallTab() {
@@ -473,6 +475,17 @@ function yardTab() {
   h += '<h3>Heritage breeds</h3><p class="small muted">Unlocked across runs and kept for good. Each new apiary starts with a free queen of your strongest unlocked breed.</p>';
   for (const [id, Q] of Object.entries(STRAINS)) if (Q.heritage) h += row(id, Q);
   return h;
+}
+
+/** Goal hints that follow what you already have: the next step, and how long a purchase takes at your rate. */
+function goalHint(gl) {
+  const wait = (c) => { const r = ui.rate || 0; const left = c - s.money; return left <= 0 ? 'you can afford it now' : r > 1 ? `about ${dur((left / r) * 60)} at your rate` : null; };
+  if (gl.id === 'g5' && S.lvl(s, 'labels')) return 'Stall tab: tap 🍯 Jars under any honey';
+  if (gl.id === 'g8') {
+    if (!S.lvl(s, 'yard')) return `Queen-rearing yard in the Shop, ${coins(UPGRADES.yard.cost)}${wait(UPGRADES.yard.cost) ? `, ${wait(UPGRADES.yard.cost)}` : ''}; then the first queen is free`;
+    return s.yard.rearing ? 'your queen is being raised in the Queens tab' : s.yard.queens.length ? 'Queens tab: give her to a hive' : 'Queens tab: raise a queen, the first is free';
+  }
+  return s.runs ? null : gl.hint;
 }
 
 /** The warrant goal names its real target, which rises with royal favour. */
