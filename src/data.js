@@ -46,6 +46,8 @@ export const MEADOWS = {
   hill: { name: 'Heather Hill', plots: 8, maxPlots: 12, hives: 6, cost: 40000, sky: '#c9d8ea', grass: '#9fb87a', grassDark: '#7f9a5c' },
   orchard: { name: 'Old Orchard', plots: 8, maxPlots: 12, hives: 6, cost: 1500000, sky: '#d6e9f0', grass: '#a6cf7a', grassDark: '#83b058' },
   river: { name: 'River Meadow', plots: 10, maxPlots: 14, hives: 8, cost: 20000000, sky: '#c4e4ee', grass: '#8fc98a', grassDark: '#6daa69' },
+  /** Opens after the royal warrant: every flower grows here. */
+  royal: { name: 'Royal Garden', plots: 12, maxPlots: 16, hives: 8, cost: 1e9, all: true, afterWarrant: true, sky: '#cfe6f5', grass: '#97cf7c', grassDark: '#74b25a' },
 };
 export const MEADOW_IDS = Object.keys(MEADOWS);
 
@@ -94,6 +96,9 @@ export const LINES = {
 /** Bulk honey sells for more in winter (little about) and a bit less in the summer glut. */
 export const HONEY_SEASON = { spring: 1, summer: 0.9, autumn: 1.05, winter: 1.35 };
 export const WAX_PRICE = 5;
+
+/** After the warrant: each further 10× in coins earned adds a star, and each star adds 10% to every stall price. */
+export const STARS = { first: 2.5e9, step: 10, bonus: 1.1 };
 
 /** Customer orders at the stall. */
 export const ORDERS = { first: 45, gapMin: 50, gapMax: 110, max: 3, lifeMin: 150, lifeMax: 260 };
@@ -162,6 +167,9 @@ export const ACHIEVEMENTS = [
   { id: 'earn1m', name: 'Honey fortune', blurb: 'Earn 1,000,000 coins in total.' },
   { id: 'earn100m', name: 'Royal warrant', blurb: 'Earn 100,000,000 coins in total.' },
   { id: 'storm', name: 'Weathered', blurb: 'Ride out 10 rain showers.' },
+  { id: 'royalGarden', name: 'By appointment', blurb: 'Open the Royal Garden.' },
+  { id: 'star1', name: 'Warrant star', blurb: 'Earn a star on your royal warrant.' },
+  { id: 'star5', name: 'Five stars', blurb: 'Earn five stars on your royal warrant.' },
   { id: 'swarm', name: 'Swarm catcher', blurb: 'Catch a swarm into a new hive.' },
   { id: 'order1', name: 'Made to order', blurb: 'Fill a customer order at the stall.' },
   { id: 'order25', name: 'Regulars', blurb: 'Fill 25 customer orders.' },

@@ -14,13 +14,14 @@ A calm idle game for phone and desktop. Bees fly from your hives to the flowers 
 - **Orders.** Now and then a customer (the baker, the inn, a wedding party...) asks for a set amount of a honey, jars, candles or mead before a deadline, and pays 1.6 to 2.4 times the stall price. "Sell everything" keeps back what open orders need.
 - **Sow.** Tap a plot to sow or replant. Flowers bloom in their own seasons, and each extra kind in bloom adds 15% nectar to the whole meadow, so a mixed meadow beats a single crop. Lavender, sunflower, buckwheat, borage and ivy need seeds first. Ivy blooms in autumn in every meadow, handy for winter stores.
 - **Balance bees and flowers.** The Hives tab says which one is holding you back: more bees than flowers, or the other way round.
-- **Seasons.** One year is 10 minutes: spring growth, a busy summer, an autumn harvest, then winter. In winter the bees live on stored honey. Harvests from autumn onward leave a reserve in each hive (automatically the winter's need plus 15%, or set by hand), and you can feed sugar syrup to a hive that is short. Hard frosts make the bees burn food faster unless the hives have winter wraps. A hive that runs out shrinks.
+- **Seasons.** One year is 10 minutes: spring growth, a busy summer, an autumn harvest, then winter. In winter the bees live on stored honey. Harvests from autumn onward leave a reserve in each hive (automatically the winter's need plus 15%, or set by hand), and you can feed sugar syrup to a hive that is short. Hard frosts make the bees burn food faster unless the hives have winter wraps (only slightly in the first winter). A hive that runs out shrinks.
 - **Light events.** Rain keeps the bees home for a while, a summer warm spell boosts nectar, mites slowly shrink a hive until treated, wasps rob a hive, and a crowded hive may swarm: tap the swarm to catch it in a new hive.
 - **Queens.** The queen-rearing yard raises golden (forage more), dark (hardy in winter), gentle (bigger colonies) and royal queens.
 - **Meadows.** Heather Hill (wild thyme, rosemary, heather, winter heath), the Old Orchard (apple, acacia and orange blossom) and River Meadow (linden, sweet chestnut and meadowsweet), each with its own scenery.
 - **Shop.** 19 upgrades for hives, meadows and the market, including an extractor and a stall keeper that work while you are away.
 - **Away time.** Progress continues while you are away, capped at 8 hours (16 with the night lantern). The game shows what happened when you return.
-- 23 goals and 32 achievements. Saves in your browser.
+- 23 goals and 35 achievements.
+- **After the royal warrant** the game keeps going: the Royal Garden opens (1B coins, grows every flower), and each further 10× in coins earned adds a star to the warrant, each raising every stall price by 10%. Saves in your browser.
 - Keys: Space pauses, M mutes, H harvests all, S sells everything.
 
 ## Balance

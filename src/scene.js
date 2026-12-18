@@ -309,6 +309,9 @@ export function draw(g, s, m, ui, now) {
     const cx = ((i * 230 + tsec * (6 + i * 2)) % (W + 200)) - 100;
     cloud(g, cx, 50 + i * 22 + (i % 2) * 10, 1 + (i % 3) * 0.3);
   }
+  // distant mountains and birds fill the sky on tall scenes
+  mountains(g, season);
+  birds(g, tsec, season);
   // hills (drawn for 800 wide, stretched to fit; shifted down on tall scenes)
   g.save();
   g.translate(0, Y());
@@ -332,6 +335,7 @@ export function draw(g, s, m, ui, now) {
   if (m === 'orchard' || m === 'hill') trees(g, m, season, C);
   if (m === 'home') cottage(g, season, tsec);
   if (m === 'river') willows(g, season);
+  if (m === 'royal') topiary(g, season);
   // field
   g.restore();
   g.fillStyle = C.grass;
@@ -523,6 +527,24 @@ function cottage(g, season, tsec) {
   g.stroke();
 }
 
+function topiary(g, season) {
+  for (let i = 0; i < 6; i++) {
+    const x = 60 + i * 140;
+    const y = 250;
+    g.fillStyle = '#8a6a50';
+    g.fillRect(x - 6, y - 4, 12, 10);
+    g.fillStyle = season === 'winter' ? '#dfe7df' : '#4f8a46';
+    g.beginPath();
+    g.arc(x, y - 14, 11, 0, Math.PI * 2);
+    g.arc(x, y - 34, 8, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = '#e8e2d4';
+  g.fillRect(380, 226, 40, 24);
+  g.fillStyle = '#9fd0e8';
+  g.fillRect(384, 228, 32, 6);
+}
+
 function willows(g, season) {
   for (let i = 0; i < 4; i++) {
     const x = 80 + i * 210;
@@ -535,6 +557,54 @@ function willows(g, season) {
       g.beginPath();
       g.moveTo(x, y - 18);
       g.quadraticCurveTo(x + k * 4, y - 26, x + k * 3.2, y + 8 - Math.abs(k));
+      g.stroke();
+    }
+  }
+}
+
+function mountains(g, season) {
+  const base = 230 + Y();
+  const peaks = [[-40, 120], [90, 70], [210, 115], [330, 55], [470, 105], [600, 65], [730, 110], [860, 80]];
+  g.fillStyle = season === 'winter' ? '#c9d3dc' : season === 'autumn' ? '#c7b29a' : '#a9bccb';
+  g.beginPath();
+  g.moveTo(-60, base);
+  for (const [x, h] of peaks) g.lineTo((x * W) / 800, base - 150 + h);
+  g.lineTo(W + 60, base);
+  g.closePath();
+  g.fill();
+  // snow caps
+  g.fillStyle = 'rgba(255,255,255,.85)';
+  for (let i = 1; i < peaks.length - 1; i++) {
+    const [x, h] = peaks[i];
+    if (h > 90) continue;
+    const px = (x * W) / 800;
+    const py = base - 150 + h;
+    g.beginPath();
+    g.moveTo(px, py);
+    g.lineTo(px - 16, py + 18);
+    g.lineTo(px - 5, py + 14);
+    g.lineTo(px + 3, py + 20);
+    g.lineTo(px + 15, py + 16);
+    g.closePath();
+    g.fill();
+  }
+}
+
+function birds(g, tsec, season) {
+  if (season === 'winter') return;
+  g.strokeStyle = 'rgba(70,60,50,.55)';
+  g.lineWidth = 1.4;
+  for (let f = 0; f < 2; f++) {
+    const fx = ((tsec * (14 + f * 5) + f * 400) % (W + 300)) - 150;
+    const fy = 70 + f * 50 + Math.sin(tsec * 0.3 + f) * 10 + Math.max(0, Y()) * 0.4;
+    for (let k = 0; k < 5; k++) {
+      const x = fx - Math.abs(k - 2) * 14 - k * 2;
+      const y = fy + Math.abs(k - 2) * 8 + (k % 2) * 3;
+      const flap = Math.sin(tsec * 6 + k + f) * 2.5;
+      g.beginPath();
+      g.moveTo(x - 6, y - flap);
+      g.quadraticCurveTo(x - 3, y - 3, x, y);
+      g.quadraticCurveTo(x + 3, y - 3, x + 6, y - flap);
       g.stroke();
     }
   }

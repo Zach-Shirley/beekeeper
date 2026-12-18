@@ -188,3 +188,36 @@ test('queued jobs can be cancelled for their ingredients', () => {
   assert.equal(S.clearLine(s, 'bench'), 9);
   assert.equal(s.stock.honey.clover, 9);
 });
+
+test('after the warrant: stars raise prices and the Royal Garden grows every flower', async () => {
+  const { GOALS } = await import('../src/data.js');
+  const s = S.newGame(15, 0);
+  s.money = 1e12;
+  assert.equal(S.buyMeadow(s, 'royal'), false, 'not before the warrant');
+  for (const m of ['hill', 'orchard', 'river']) S.buyMeadow(s, m);
+  assert.equal(S.buyMeadow(s, 'royal'), false);
+  s.goal = GOALS.length;
+  const p0 = S.honeyPrice(s, 'clover');
+  s.stats.earned = 2.6e10;
+  assert.equal(S.stars(s), 2);
+  assert.ok(Math.abs(S.honeyPrice(s, 'clover') / p0 - 1.21) < 1e-9);
+  assert.ok(S.buyMeadow(s, 'royal'));
+  assert.ok(S.sow(s, 'royal', 0, 'heather') && S.sow(s, 'royal', 1, 'orange') && S.sow(s, 'royal', 2, 'meadowsweet'));
+});
+
+test('first-winter frosts are mild', () => {
+  const s = S.newGame(16, 0);
+  s.t = 450;
+  s.events.active.push({ kind: 'frost', until: 1e9 });
+  s.events.next = 1e9;
+  const h = s.hives[0];
+  h.honey = { clover: 1000 }; h.feed = 0; h.pop = 20000;
+  const a = S.hiveHoney(h);
+  S.step(s, 1);
+  const used1 = a - S.hiveHoney(h);
+  s.t = 450 + 600;
+  const b = S.hiveHoney(h);
+  S.step(s, 1);
+  const used2 = b - S.hiveHoney(h);
+  assert.ok(used2 / used1 > 1.25, `${used1} vs ${used2}`);
+});

@@ -17,7 +17,7 @@ function bestFlower(s, m, i) {
   plots.forEach((p, j) => { if (p && j !== i) count[p.f] = (count[p.f] || 0) + 1; });
   let best = null, bv = 0;
   for (const [f, F] of Object.entries(FLOWERS)) {
-    if (!F.meadows.includes(m) || !S.flowerReady(s, f) || F.cost > s.money) continue;
+    if (!S.canGrow(f, m) || !S.flowerReady(s, f) || F.cost > s.money) continue;
     // Diminishing value for repeats, so the bot plants a mix (as the variety bonus rewards).
     const v = (F.rate * F.price * F.seasons.length) / (1 + 0.5 * (count[f] || 0));
     if (v > bv) { bv = v; best = f; }
@@ -77,7 +77,7 @@ function act(s) {
     for (const f of Object.keys(FLOWERS)) if (FLOWERS[f].seed && !s.stock.seeds?.[f]) opts.push({ c: FLOWERS[f].seed * 0.6, go: () => S.buySeeds(s, f) });
     for (const h of s.hives) if (S.hiveHoney(h) > S.hiveCap(h) * 0.6 && h.supers < 6) opts.push({ c: S.superCost(h), go: () => S.addSuper(s, h.id) });
     for (const id of Object.keys(UPGRADES)) if (S.lvl(s, id) < UPGRADES[id].max) opts.push({ c: S.upgradeCost(id, S.lvl(s, id)) * (id === 'lantern' ? 3 : 1), go: () => S.buyUpgrade(s, id) });
-    for (const m of MEADOW_IDS) if (!s.meadows[m]) { opts.push({ c: MEADOWS[m].cost, go: () => S.buyMeadow(s, m) }); break; }
+    for (const m of MEADOW_IDS) if (!s.meadows[m]) { if (!MEADOWS[m].afterWarrant || s.goal >= GOALS.length) opts.push({ c: MEADOWS[m].cost, go: () => S.buyMeadow(s, m) }); break; }
     if (S.lvl(s, 'yard') && !s.yard.rearing) {
       const plain = s.hives.find((h) => !h.queen) || s.hives.find((h) => h.queen !== 'royal');
       const strain = s.money > STRAINS.royal.cost * 6 ? 'royal' : 'golden';
@@ -120,7 +120,7 @@ for (let seed = 1; seed <= seeds; seed++) {
       console.log(`${(t / 60).toFixed(0)}m ${S.seasonOf(s.t).id.slice(0, 3)} money ${s.money.toFixed(0)} earned ${s.stats.earned.toFixed(0)} hives ${s.hives.length} ${m} | ${plots} | up ${JSON.stringify(s.up)}`);
     }
   }
-  results.push({ seed, goalsAt, when, money: s.money, earned: s.stats.earned, hives: s.hives.length, bees: S.totalBees(s), goal: s.goal, ach: Object.keys(s.ach).length, meadows: Object.keys(s.meadows) });
+  results.push({ stars: S.stars(s), royal: !!s.meadows.royal, seed, goalsAt, when, money: s.money, earned: s.stats.earned, hives: s.hives.length, bees: S.totalBees(s), goal: s.goal, ach: Object.keys(s.ach).length, meadows: Object.keys(s.meadows) });
 }
 
 const fmt = (t) => t == null ? '  —  ' : `${String(Math.floor(t / 3600)).padStart(1)}h${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`;
@@ -130,4 +130,4 @@ for (const g of GOALS) {
   const med = ts.length ? ts[Math.floor(ts.length / 2)] : null;
   console.log(`${fmt(med)}  ${ts.length}/${seeds}  ${g.text}`);
 }
-for (const r of results) console.log(`seed ${r.seed}: goals ${r.goal}/${GOALS.length}, ach ${r.ach}, hives ${r.hives}, bees ${Math.round(r.bees)}, earned ${r.earned.toExponential(2)}, meadows ${r.meadows.join(',')}`);
+for (const r of results) console.log(`stars ${r.stars} royal ${r.royal} seed ${r.seed}: goals ${r.goal}/${GOALS.length}, ach ${r.ach}, hives ${r.hives}, bees ${Math.round(r.bees)}, earned ${r.earned.toExponential(2)}, meadows ${r.meadows.join(',')}`);

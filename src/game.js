@@ -195,7 +195,8 @@ function notes(list) {
     if (n.kind === 'goal') toast(`✔ Goal done: ${esc(n.text)}`, 'green');
     if (n.kind === 'season') toast(seasonLine(n.season));
     if (n.kind === 'rain') toast('🌧 Rain shower: the bees stay home for a while.');
-    if (n.kind === 'frost') toast(S.lvl(s, 'wraps') ? '🥶 Hard frost. Your winter wraps keep the hives snug.' : '🥶 Hard frost: hives burn 50% more food for a while. Check winter food in the Hives tab.');
+    if (n.kind === 'frost') toast(S.lvl(s, 'wraps') ? '🥶 Hard frost. Your winter wraps keep the hives snug.' : s.t < 600 ? '🥶 A light frost: the bees burn a little more food. Later winters bite harder; winter wraps in the Shop help.' : '🥶 Hard frost: hives burn 50% more food for a while. Check winter food in the Hives tab.');
+    if (n.kind === 'star') { sfx.ach(); toast(`⭐ Warrant star ${n.n}! Every stall price is now 10% higher.`, 'gold'); }
     if (n.kind === 'heat') toast('☀️ Warm spell: flowers give more nectar.');
     if (n.kind === 'mites') toast(`🪲 Mites in hive ${n.hive}. Treat them in the Hives tab.`, 'red');
     if (n.kind === 'wasps') toast(`Wasps robbed hive ${n.hive}. Wasp traps in the shop stop this.`, 'red');
@@ -230,7 +231,7 @@ function updateTop() {
   $('#muteBtn').textContent = muted ? '🔇' : '🔊';
   $('#muteBtn').setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
   const goal = S.currentGoal(s);
-  $('#goal').innerHTML = goal ? `<span>Goal ${s.goal + 1}/${GOALS.length}</span> ${esc(goal.text)}${goal.hint ? ` <i>(${esc(goal.hint)})</i>` : ''}` : '<span>All goals done</span> A royal warrant hangs above the stall.';
+  $('#goal').innerHTML = goal ? `<span>Goal ${s.goal + 1}/${GOALS.length}</span> ${esc(goal.text)}${goal.hint ? ` <i>(${esc(goal.hint)})</i>` : ''}` : `<span>Royal warrant${S.stars(s) ? ` ${'★'.repeat(Math.min(S.stars(s), 5))}${S.stars(s) > 5 ? `×${S.stars(s)}` : ''}` : ''}</span> Next star at ${coins(S.nextStarAt(s))} earned (+10% on every price each)${s.meadows.royal ? '' : '. The Royal Garden is open to you'}.`;
   const w = S.weatherNow(s);
   $('#weather').textContent = w.rain ? '🌧' : w.heat ? '☀️' : w.frost ? '🥶' : '';
   // meadow switcher
@@ -304,7 +305,7 @@ function meadowTab() {
     h += `<div class="card sow"><div class="row"><b>${cur ? `Replant plot ${ui.sow + 1} (now ${FLOWERS[cur.f].name})` : `Sow plot ${ui.sow + 1}`}</b><div class="sp"></div>${btn('cancelSow', 'Close', { cls: 'mini' })}</div>`;
     for (const f of FLOWER_IDS) {
       const F = FLOWERS[f];
-      if (!F.meadows.includes(m)) continue;
+      if (!S.canGrow(f, m)) continue;
       const ready = S.flowerReady(s, f);
       h += `<div class="row flower"><i class="dot" style="background:${F.color};border-color:${F.center}"></i><div><b>${F.name}</b>
         <div class="small muted">${F.seasons.map((x) => SEASON_ICON[x]).join('')} ${coins(S.honeyPrice(s, f))}/lb · ${(F.rate * S.soilMult(s)).toFixed(2)} lb/s nectar${F.seasons.includes(se) ? ' · <b>in bloom</b>' : ''}</div></div><div class="sp"></div>
@@ -325,7 +326,8 @@ function meadowTab() {
     const D = MEADOWS[id];
     const own = !!s.meadows[id];
     const prev = MEADOW_IDS[MEADOW_IDS.indexOf(id) - 1];
-    const flowers = FLOWER_IDS.filter((f) => FLOWERS[f].meadows.includes(id) && (id === 'home' || !FLOWERS[f].meadows.includes('home'))).map((f) => FLOWERS[f].name).join(', ');
+    const flowers = D.all ? 'every flower' : FLOWER_IDS.filter((f) => FLOWERS[f].meadows.includes(id) && (id === 'home' || !FLOWERS[f].meadows.includes('home'))).map((f) => FLOWERS[f].name).join(', ');
+    if (D.afterWarrant && !own && s.goal < GOALS.length) { h += `<div class="row card done"><div><b>${D.name}</b><div class="small muted">Opens after the royal warrant (the last goal). Grows every flower.</div></div></div>`; continue; }
     h += `<div class="row card"><div><b>${D.name}</b><div class="small muted">${D.plots}-${D.maxPlots} plots, ${D.hives} hives${id !== 'home' ? ` · grows ${flowers}` : ''}</div></div><div class="sp"></div>
       ${own ? (id === ui.meadow ? '<span class="muted small">Here</span>' : btn('meadow', 'Go', { a: id })) : btn('buyMeadow', `Open ${cost(D.cost)}`, { a: id, dis: s.money < D.cost || !s.meadows[prev] })}</div>`;
   }
@@ -469,6 +471,9 @@ document.addEventListener('click', (e) => {
   renderPanel(true);
 });
 panel.addEventListener('pointerdown', () => { ui.pointerDown = true; });
+// While a mouse rests on the panel, refresh it rarely so buttons don't move under the cursor.
+$('#side').addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') ui.hover = true; });
+$('#side').addEventListener('pointerleave', () => { ui.hover = false; ui.dirty = true; });
 window.addEventListener('pointerup', () => { setTimeout(() => { ui.pointerDown = false; }, 50); });
 window.addEventListener('pointercancel', () => { ui.pointerDown = false; });
 
@@ -546,7 +551,7 @@ function frame(now) {
     if (!s.meadows[ui.meadow]) ui.meadow = 'home';
     L = draw(g, s, ui.meadow, ui, now);
     panelT += dt;
-    if (panelT > 0.4 || ui.dirty) { updateTop(); renderPanel(); panelT = 0; }
+    if (panelT > (ui.hover ? 2.5 : 0.4) || ui.dirty) { updateTop(); renderPanel(); panelT = 0; }
   }
   requestAnimationFrame(frame);
 }

@@ -1,7 +1,7 @@
 // Beekeeper simulation. Pure functions over a plain JSON state, so it can be saved,
 // tested in Node and driven by the balance bot (tools/arc.mjs).
 import {
-  ACHIEVEMENTS, BEE, CUSTOMERS, ORDERS, DEFAULT_RESERVE, FLOWERS, FLOWER_IDS, GOALS, HIVE, MEADOWS, MEADOW_IDS, OFFLINE_CAP_H,
+  ACHIEVEMENTS, BEE, CUSTOMERS, ORDERS, STARS, DEFAULT_RESERVE, FLOWERS, FLOWER_IDS, GOALS, HIVE, MEADOWS, MEADOW_IDS, OFFLINE_CAP_H,
   HONEY_SEASON, LINES, PRODUCTS, SAVE_VERSION, SYRUP, SEASONS, SEASON_LEN, STRAINS, UPGRADES, WAX_PER_LB, WAX_PRICE, YEAR_LEN,
 } from './data.js';
 
@@ -70,7 +70,15 @@ export function seasonOf(t) {
 }
 
 export const lvl = (s, id) => s.up[id] || 0;
-export const signMult = (s) => 1.15 ** lvl(s, 'sign');
+/** Warrant stars, earned after the last goal for each further 10× in coins earned. */
+export function stars(s) {
+  if (s.goal < GOALS.length || s.stats.earned < STARS.first) return 0;
+  return 1 + Math.floor(Math.log10(s.stats.earned / STARS.first) / Math.log10(STARS.step) + 1e-9);
+}
+export const nextStarAt = (s) => STARS.first * STARS.step ** stars(s);
+export const signMult = (s) => 1.15 ** lvl(s, 'sign') * STARS.bonus ** stars(s);
+/** Can flower f grow in meadow m? The Royal Garden takes every flower. */
+export const canGrow = (f, m) => !!MEADOWS[m].all || FLOWERS[f].meadows.includes(m);
 export const soilMult = (s) => 1.25 ** lvl(s, 'soil');
 export const benchSpeed = (s) => 1.6 ** lvl(s, 'bench');
 export const hiveCap = (h) => HIVE.baseStore + HIVE.superStore * h.supers;
@@ -89,7 +97,7 @@ export function superCost(h) {
 }
 export function plotCost(s, m) {
   const extra = s.meadows[m].plots.length - MEADOWS[m].plots;
-  const tier = { home: 1, hill: 40, orchard: 400, river: 4000 }[m];
+  const tier = { home: 1, hill: 40, orchard: 400, river: 4000, royal: 40000 }[m];
   return Math.round(150 * tier * 2.4 ** extra);
 }
 export function upgradeCost(id, level) {
@@ -101,7 +109,7 @@ export function upgradeCost(id, level) {
 export function flowerReady(s, f) {
   const F = FLOWERS[f];
   if (F.seed && !s.stock.seeds?.[f]) return false;
-  return F.meadows.some((m) => s.meadows[m]);
+  return F.meadows.some((m) => s.meadows[m]) || Object.keys(s.meadows).some((m) => MEADOWS[m].all);
 }
 
 /** Nectar a patch gives per second right now. */
@@ -160,7 +168,8 @@ export function step(s, dt) {
   const before = seasonOf(s.t);
   const season = before.id;
   const fx = forage(s);
-  const frost = weatherNow(s).frost && !lvl(s, 'wraps') ? 1.5 : 1;
+  // Frosts bite less in the first winter, while a new keeper finds their feet.
+  const frost = weatherNow(s).frost && !lvl(s, 'wraps') ? (s.t < YEAR_LEN ? 1.15 : 1.5) : 1;
 
   for (const h of s.hives) {
     const f = fx[h.meadow];
@@ -328,7 +337,7 @@ export function sow(s, m, i, f) {
   const M = s.meadows[m];
   if (!M || i < 0 || i >= M.plots.length) return false;
   const F = FLOWERS[f];
-  if (!F || !F.meadows.includes(m) || !flowerReady(s, f) || s.money < F.cost) return false;
+  if (!F || !canGrow(f, m) || !flowerReady(s, f) || s.money < F.cost) return false;
   s.money -= F.cost;
   M.plots[i] = { f };
   s.stats.sown++;
@@ -666,6 +675,7 @@ export function buyUpgrade(s, id) {
 
 export function buyMeadow(s, m) {
   if (s.meadows[m] || !MEADOWS[m]) return false;
+  if (MEADOWS[m].afterWarrant && s.goal < GOALS.length) return false;
   const order = MEADOW_IDS.indexOf(m);
   if (!s.meadows[MEADOW_IDS[order - 1]]) return false;
   if (s.money < MEADOWS[m].cost) return false;
@@ -782,6 +792,9 @@ const ACH_TESTS = {
   hill: (s) => !!s.meadows.hill,
   orchard: (s) => !!s.meadows.orchard,
   river: (s) => !!s.meadows.river,
+  royalGarden: (s) => !!s.meadows.royal,
+  star1: (s) => stars(s) >= 1,
+  star5: (s) => stars(s) >= 5,
   varieties6: (s) => Object.keys(s.stats.kinds).length >= 6,
   varieties12: (s) => Object.keys(s.stats.kinds).length >= FLOWER_IDS.length,
   earn10k: (s) => s.stats.earned >= 1e4,
@@ -802,6 +815,8 @@ export function checkAchievements(s) {
       notes.push({ kind: 'ach', id: a.id, name: a.name });
     }
   }
+  const st = stars(s);
+  if (st > (s.starsSeen || 0)) { s.starsSeen = st; notes.push({ kind: 'star', n: st }); }
   const g = goalStats(s);
   while (GOALS[s.goal] && GOALS[s.goal].test(g)) {
     notes.push({ kind: 'goal', text: GOALS[s.goal].text });

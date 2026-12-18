@@ -78,6 +78,21 @@ async function session(name, opts) {
   const made = await page.evaluate(() => window.__bee.S.goods(window.__bee.s).length);
   if (!made) problems.push(`${name}: nothing was made at the bench`);
   await shot('6-stall');
+  // After the warrant: open the Royal Garden and check the star line.
+  await page.evaluate(() => {
+    const b = window.__bee;
+    b.s.money = 5e9;
+    for (const m of ['hill', 'orchard', 'river']) b.S.buyMeadow(b.s, m);
+    b.s.goal = 23; b.s.stats.earned = 3e9;
+    b.S.buyMeadow(b.s, 'royal');
+    b.s.t = 600 * 3 + 200;
+    for (let i = 0; i < 12; i++) b.S.sow(b.s, 'royal', i, ['heather', 'orange', 'meadowsweet', 'lavender'][i % 4]);
+    b.act('meadow', 'royal');
+  });
+  await page.waitForTimeout(800);
+  const goalText = await page.locator('#goal').innerText();
+  if (!/warrant/i.test(goalText) || !/star/i.test(goalText)) problems.push(`${name}: no warrant/star line after the last goal: ${goalText}`);
+  await shot('7-royal');
   // Reload keeps the save.
   const before = await page.evaluate(() => window.__bee.s.stats.harvested);
   await page.reload();
