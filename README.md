@@ -10,11 +10,11 @@ A calm idle game for phone and desktop. Bees fly from your hives to the flowers 
 
 - **Harvest.** A hive's gauge fills as the bees bring nectar in. Tap the hive (or Harvest in the Hives tab) to take the honey. Supers add room.
 - **Sell.** The Stall tab sells honey and wax. Prices follow the seasons: honey fetches 35% more in winter and 10% less in the summer glut; candles sell best in autumn and winter.
-- **Make.** Shop upgrades unlock six products on three production lines. The workbench does one job at a time (jars 1.8×, cut comb 2.4×, candles, polish) and works 50% faster on long winter evenings; the cellar brews 6 barrels of mead at once and the bakehouse oven bakes 2 honey cakes. An apprentice keeps every line busy with whatever earns most.
+- **Make.** Shop upgrades unlock six products on three production lines. The workbench does one job at a time (jars 1.8×, cut comb 2.4×, candles, polish) and works 50% faster on long winter evenings; the cellar brews 6 barrels of mead at once and the bakehouse oven bakes 2 honey cakes. An apprentice keeps every line busy with whatever earns most. Waiting jobs can be cancelled for their ingredients, and nothing (selling, crafting, the apprentice) touches stock held for an open order.
 - **Orders.** Now and then a customer (the baker, the inn, a wedding party...) asks for a set amount of a honey, jars, candles or mead before a deadline, and pays 1.6 to 2.4 times the stall price. "Sell everything" keeps back what open orders need.
 - **Sow.** Tap a plot to sow or replant. Flowers bloom in their own seasons, and each extra kind in bloom adds 15% nectar to the whole meadow, so a mixed meadow beats a single crop. Lavender, sunflower, buckwheat, borage and ivy need seeds first. Ivy blooms in autumn in every meadow, handy for winter stores.
 - **Balance bees and flowers.** The Hives tab says which one is holding you back: more bees than flowers, or the other way round.
-- **Seasons.** One year is 10 minutes: spring growth, a busy summer, an autumn harvest, then winter. In winter the bees live on stored honey. Harvests from autumn onward leave a reserve in each hive (adjustable), and you can feed sugar syrup to a hive that is short. Hard frosts make the bees burn food faster unless the hives have winter wraps. A hive that runs out shrinks.
+- **Seasons.** One year is 10 minutes: spring growth, a busy summer, an autumn harvest, then winter. In winter the bees live on stored honey. Harvests from autumn onward leave a reserve in each hive (automatically the winter's need plus 15%, or set by hand), and you can feed sugar syrup to a hive that is short. Hard frosts make the bees burn food faster unless the hives have winter wraps. A hive that runs out shrinks.
 - **Light events.** Rain keeps the bees home for a while, a summer warm spell boosts nectar, mites slowly shrink a hive until treated, wasps rob a hive, and a crowded hive may swarm: tap the swarm to catch it in a new hive.
 - **Queens.** The queen-rearing yard raises golden (forage more), dark (hardy in winter), gentle (bigger colonies) and royal queens.
 - **Meadows.** Heather Hill (wild thyme, rosemary, heather, winter heath), the Old Orchard (apple, acacia and orange blossom) and River Meadow (linden, sweet chestnut and meadowsweet), each with its own scenery.
@@ -30,14 +30,14 @@ A calm idle game for phone and desktop. Bees fly from your hives to the flowers 
 | Goal | Active | Lazy |
 |---|---|---|
 | Earn 500 coins | 3 min | 10 min |
-| Keep 5 hives | 17 min | 24 min |
-| Raise and install a queen | 40 min | 47 min |
-| Open Heather Hill | 55 min | 1h05 |
-| Earn 1,000,000 coins, Old Orchard | 1h30 | 1h51 |
+| Keep 5 hives | 20 min | 24 min |
+| Raise and install a queen | 39 min | 50 min |
+| Open Heather Hill | 56 min | 1h07 |
+| Earn 1,000,000 coins, Old Orchard | 1h28 | 1h48 |
 | Earn 10,000,000 coins | 1h40 | 2h01 |
-| Open River Meadow | 2h31 | 3h04 |
-| Every honey, 26 hives | 3h13 | 4h03 |
-| Earn 250M coins (last goal) | 3h24 | 4h15 |
+| Open River Meadow | 2h24 | 3h01 |
+| Every honey, 26 hives | 3h04 | 3h53 |
+| Earn 250M coins (last goal) | 3h15 | 4h05 |
 
 ## Development
 

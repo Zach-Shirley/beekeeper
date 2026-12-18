@@ -96,7 +96,6 @@ function act(s) {
   // Keep the winter reserve sensible, and feed syrup to any hive short for winter.
   const se = S.seasonOf(s.t).id;
   for (const h of s.hives) {
-    h.reserve = Math.max(20, S.winterNeed(s, h) * 1.2);
     if (se === 'autumn' || se === 'winter') while (S.hiveHoney(h) + (h.feed || 0) < S.winterNeed(s, h) * 1.1 && S.feedSyrup(s, h.id));
   }
 }

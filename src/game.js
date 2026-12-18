@@ -105,9 +105,17 @@ function catchUp(seconds, announce) {
     r.made ? ['Made at the bench', fmt(r.made)] : null,
     Math.abs(r.stored) > 0.1 ? ['Honey waiting in hives', (r.stored >= 0 ? '+' : '') + lb(r.stored)] : null,
     ['Bees', (r.bees >= 0 ? '+' : '') + fmt(r.bees)],
+    r.years >= 1 ? ['Seasons passed', `${fmt(r.years * 4)} (${fmt(r.winters)} winter${r.winters === 1 ? '' : 's'})`] : null,
   ].filter(Boolean);
+  const notesOut = [];
+  const mites = s.hives.filter((h) => h.mites).map((h) => h.id);
+  if (mites.length) notesOut.push(`🪲 Mites in hive${mites.length > 1 ? 's' : ''} ${mites.join(', ')}: treat them in the Hives tab.`);
+  const full = s.hives.filter((h) => S.hiveHoney(h) >= S.hiveCap(h) * 0.95).length;
+  if (full) notesOut.push(`🍯 ${full} hive${full > 1 ? 's are' : ' is'} full and waiting to be harvested.`);
+  if (r.starved) notesOut.push(`❄ ${r.starved} hive${r.starved > 1 ? 's' : ''} ran short of food in winter. Feed syrup or keep a bigger reserve.`);
   $('#offline-body').innerHTML = `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>` +
     (r.achs.length ? `<p>Achievements: ${r.achs.map(esc).join(', ')}</p>` : '') +
+    notesOut.map((t) => `<p class="small">${t}</p>`).join('') +
     (!S.lvl(s, 'extractor') ? '<p class="hint">Hives only fill while you are away. The <b>Honey extractor</b> in the shop harvests for you, and the <b>Stall keeper</b> sells.</p>' : '') +
     (r.capped ? `<p class="hint">Offline time is capped at ${S.offlineCapSeconds(s) / 3600} hours.</p>` : '');
   $('#offline').classList.remove('hidden');
@@ -135,7 +143,8 @@ function act(name, arg, arg2, ev) {
     case 'harvestAll': { const got = S.harvestAll(s); ok = got > 0; if (ok) { sfx.harvest(); toast(`Harvested ${lb(got)} of honey.`); } break; }
     case 'super': ok = S.addSuper(s, +arg); break;
     case 'feed': ok = S.feedSyrup(s, +arg); break;
-    case 'reserve': { const h = s.hives.find((x) => x.id === +arg); if (h) h.reserve = Math.max(0, Math.min(S.hiveCap(h), h.reserve + +arg2)); break; }
+    case 'autoRes': { const h = s.hives.find((x) => x.id === +arg); if (h) h.manualRes = false; break; }
+    case 'reserve': { const h = s.hives.find((x) => x.id === +arg); if (h) { h.reserve = S.reserveOf(s, h); h.manualRes = true; } if (h) h.reserve = Math.max(0, Math.min(S.hiveCap(h), h.reserve + +arg2)); break; }
     case 'treat': ok = S.treatMites(s, +arg); break;
     case 'build': ok = S.buildHive(s, ui.meadow); if (ok) toast('A new hive joins the meadow.'); break;
     case 'plot': ui.sow = +arg; ui.tab = 'meadow'; break;
@@ -148,6 +157,7 @@ function act(name, arg, arg2, ev) {
     case 'sellWax': ok = S.sellWax(s) > 0; break;
     case 'sellProducts': ok = S.sellProducts(s) > 0; break;
     case 'fill': { const v = S.fillOrder(s, +arg); ok = v > 0; if (ok) toast(`Order filled for ${coins(v)}.`, 'green'); break; }
+    case 'clearLine': { const n = S.clearLine(s, arg); ok = n > 0; if (ok) toast(`Cancelled ${n} waiting job${n > 1 ? 's' : ''}; ingredients returned.`); break; }
     case 'sellAll': { const v = S.sellAll(s); ok = v > 0; if (ok) toast(`Sold everything for ${coins(v)}.`); break; }
     case 'craft': { const n = S.craft(s, arg, arg2 === '-' ? null : arg2, +(ev?.dataset.n || 1)); ok = n > 0; break; }
     case 'upgrade': ok = S.buyUpgrade(s, arg); if (ok) toast(`<b>${UPGRADES[arg].name}</b>: ${UPGRADES[arg].blurb}`); break;
@@ -259,8 +269,8 @@ function hivesTab() {
       <div class="row"><b>Hive ${x.id}</b> ${x.queen ? `<span class="tag q">👑 ${STRAINS[x.queen].name}</span>` : ''}${x.mites ? '<span class="tag red">mites</span>' : ''}${x.starving ? '<span class="tag blue">starving</span>' : ''}
       <div class="sp"></div><span class="muted">${fmt(x.pop)} of ${fmt(S.popCap(x))} bees</span></div>
       <div class="bar"><i style="width:${Math.min(100, (honey / cap) * 100).toFixed(1)}%"></i><span>${lb(honey)} / ${lb(cap)}${kinds ? ` · ${kinds}` : ''}</span></div>
-      ${winterish ? `<div class="row small ${short ? 'warn' : 'ok'}">Winter food: ${lb(food)} of ${lb(need)} needed${x.feed ? ` (incl. ${lb(x.feed)} syrup)` : ''}. Leaves ${lb(x.reserve)} at harvest.
-        ${btn('reserve', '−5', { a: x.id, b: -5, cls: 'mini' })}${btn('reserve', '+5', { a: x.id, b: 5, cls: 'mini' })}</div>` : ''}
+      ${winterish ? `<div class="row small ${short ? 'warn' : 'ok'}">Winter food: ${lb(food)} of ${lb(need)} needed${x.feed ? ` (incl. ${lb(x.feed)} syrup)` : ''}. Harvest leaves ${lb(S.reserveOf(s, x))}${x.manualRes ? ' (set by hand)' : ' (auto)'}.
+        ${btn('reserve', '−5', { a: x.id, b: -5, cls: 'mini' })}${btn('reserve', '+5', { a: x.id, b: 5, cls: 'mini' })}${x.manualRes ? btn('autoRes', 'Auto', { a: x.id, cls: 'mini' }) : ''}</div>` : ''}
       <div class="row btns">${btn('harvest', 'Harvest', { a: x.id, dis: honey < 0.05 })}
       ${x.supers < HIVE.maxSupers ? btn('super', `+ Super ${cost(S.superCost(x))}`, { a: x.id, dis: s.money < S.superCost(x) }) : '<span class="muted small">Max supers</span>'}
       ${winterish || x.starving ? btn('feed', `Feed syrup ${cost(S.syrupCost(s))}`, { a: x.id, dis: s.money < S.syrupCost(s) || (x.feed || 0) >= 60, cls: short ? 'gold' : '' }) : ''}
@@ -332,7 +342,7 @@ const SEASON_NOTE = { winter: 'Winter market: honey fetches 35% more, candles 60
 
 function craftButtons(f, v) {
   return Object.entries(PRODUCTS).filter(([, P]) => P.perHoney && S.lvl(s, P.unlock))
-    .map(([p, P]) => btn('craft', `${P.emoji} ${P.short} ×${P.honey >= 2 ? 3 : 10}`, { a: p, b: f, n: P.honey >= 2 ? 3 : 10, dis: v < P.honey || s.stock.wax < P.wax, cls: 'mini' })).join('');
+    .map(([p, P]) => btn('craft', `${P.emoji} ${P.short} ×${P.honey >= 2 ? 3 : 10} <small>${coins(S.productPrice(s, p, f))} ea</small>`, { a: p, b: f, n: P.honey >= 2 ? 3 : 10, dis: v < P.honey || s.stock.wax < P.wax, cls: 'mini' })).join('');
 }
 
 function stallTab() {
@@ -357,18 +367,18 @@ function stallTab() {
   if (!honey.length && st.wax < 0.01 && !made.length) h += `<p class="hint">${s.stats.harvested > 0 && ['autumn', 'winter'].includes(se) ? 'Nothing to sell. From autumn the bees keep a winter reserve in each hive (you can lower it in the Hives tab). Spring brings new honey.' : 'Nothing to sell yet. Harvest a hive first: tap it in the meadow.'}</p>`;
   for (const [f, v] of honey) {
     h += `<div class="card"><div class="row"><i class="dot" style="background:${FLOWERS[f].color};border-color:${FLOWERS[f].center}"></i><div><b>${FLOWERS[f].honey}</b><div class="small muted">${lb(v)} · ${coins(S.honeyPrice(s, f))}/lb</div></div><div class="sp"></div>
-      ${btn('sellHoney', `Sell ${cost(v * S.honeyPrice(s, f))}`, { a: f })}</div>${craftButtons(f, v) ? `<div class="row btns wrap">${craftButtons(f, v)}</div>` : ''}</div>`;
+      ${btn('sellHoney', `Sell ${cost(S.sellableHoney(s, f) * S.honeyPrice(s, f))}`, { a: f, dis: S.sellableHoney(s, f) <= 0 })}</div>${craftButtons(f, v) ? `<div class="row btns wrap">${craftButtons(f, v)}</div>` : ''}</div>`;
   }
   if (st.wax > 0.01) {
     const wb = Object.entries(PRODUCTS).filter(([, P]) => !P.perHoney && S.lvl(s, P.unlock))
-      .map(([p, P]) => btn('craft', `${P.emoji} ${P.short} ×5`, { a: p, b: '-', n: 5, dis: st.wax < P.wax, cls: 'mini' })).join('');
+      .map(([p, P]) => btn('craft', `${P.emoji} ${P.short} ×5 <small>${coins(S.productPrice(s, p, null))} ea</small>`, { a: p, b: '-', n: 5, dis: st.wax < P.wax, cls: 'mini' })).join('');
     h += `<div class="card"><div class="row"><span>🟨</span><div><b>Beeswax</b><div class="small muted">${lb(st.wax)} · ${coins(WAX_PRICE * S.signMult(s))}/lb</div></div><div class="sp"></div>
     ${btn('sellWax', `Sell ${cost(st.wax * WAX_PRICE * S.signMult(s))}`)}</div>${wb ? `<div class="row btns wrap">${wb}</div>` : ''}</div>`;
   }
   if (made.length) {
-    const v = made.reduce((a, [p, f, n]) => a + n * S.productPrice(s, p, f), 0);
+    const v = S.productsValue(s);
     const list = made.map(([p, f, n]) => `${fmt(n)} ${PRODUCTS[p].emoji}${f ? ` ${FLOWERS[f].name.toLowerCase()}` : ''}`).join(', ');
-    h += `<div class="row card"><span>🧺</span><div><b>On the stall</b><div class="small muted">${list}</div></div><div class="sp"></div>${btn('sellProducts', `Sell ${cost(v)}`)}</div>`;
+    h += `<div class="row card"><span>🧺</span><div><b>On the stall</b><div class="small muted">${list}</div></div><div class="sp"></div>${btn('sellProducts', `Sell ${cost(v)}`, { dis: v <= 0 })}</div>`;
   }
   h += '<h3>Making</h3>';
   const any = Object.values(PRODUCTS).some((P) => S.lvl(s, P.unlock));
@@ -382,7 +392,7 @@ function stallTab() {
       if (!busy.length) { h += `<p class="muted small">${L.name}: idle.</p>`; continue; }
       const P = PRODUCTS[busy[0].p];
       const frac = busy.reduce((a, j) => a + (1 - j.left / PRODUCTS[j.p].time), 0) / busy.length;
-      h += `<div class="bar"><i style="width:${(100 * frac).toFixed(0)}%"></i><span>${L.name}: ${busy.length > 1 ? `${busy.length} × ` : ''}${P.emoji} ${P.name}${busy[0].f ? ` (${FLOWERS[busy[0].f].name})` : ''}${jobs.length > busy.length ? ` · ${jobs.length - busy.length} waiting` : ''}</span></div>`;
+      h += `<div class="bar"><i style="width:${(100 * frac).toFixed(0)}%"></i><span>${L.name}: ${busy.length > 1 ? `${busy.length} × ` : ''}${P.emoji} ${P.name}${busy[0].f ? ` (${FLOWERS[busy[0].f].name})` : ''}${jobs.length > busy.length ? ` · ${jobs.length - busy.length} waiting` : ''}</span></div>${jobs.length > busy.length ? `<div class="row">${btn('clearLine', `Cancel ${jobs.length - busy.length} waiting`, { a: line, cls: 'mini' })}</div>` : ''}`;
     }
   }
   return h;

@@ -56,7 +56,7 @@ export const BEE = {
   /** honey made from a lb of nectar */
   ripen: 0.5,
   /** lb of honey a bee eats per second in winter */
-  eat: 4e-6,
+  eat: 8e-6,
   startPop: 8000,
   baseCap: 20000,
   /** fraction of the gap to the cap filled per second, by season */
@@ -72,7 +72,7 @@ export const SYRUP = { lb: 10, cost: 15, starter: 12 };
 /** Hive storage: the brood box plus honey supers. */
 export const HIVE = { baseStore: 30, superStore: 30, maxSupers: 6 };
 /** Honey left in a hive when you harvest, so the bees can winter on it. */
-export const DEFAULT_RESERVE = 20;
+export const DEFAULT_RESERVE = 25;
 /** Wax that comes with each lb of honey harvested. */
 export const WAX_PER_LB = 0.06;
 
@@ -82,8 +82,8 @@ export const PRODUCTS = {
   comb: { short: 'Comb', name: 'Cut comb', plural: 'boxes of cut comb', emoji: '🧇', time: 5, honey: 1, wax: 0.1, cost: 0.5, mult: 2.4, unlock: 'combframes', store: 'comb', perHoney: true, stat: 'comb', season: { summer: 1.15 } },
   candle: { short: 'Candles', name: 'Beeswax candle', plural: 'candles', emoji: '🕯️', time: 6, honey: 0, wax: 0.25, cost: 0, value: 9, unlock: 'molds', store: 'candles', perHoney: false, stat: 'candles', season: { autumn: 1.2, winter: 1.6 } },
   polish: { short: 'Polish', name: 'Beeswax polish', plural: 'tins of polish', emoji: '🥫', time: 10, honey: 0, wax: 0.6, cost: 2, value: 34, unlock: 'tins', store: 'polish', perHoney: false, stat: 'polish' },
-  mead: { short: 'Mead', name: 'Mead', plural: 'bottles of mead', emoji: '🍷', time: 120, honey: 3, wax: 0, cost: 2, mult: 4.4, unlock: 'cellar', store: 'mead', perHoney: true, stat: 'mead', season: { winter: 1.2 }, line: 'cellar' },
-  cake: { short: 'Cakes', name: 'Honey cake', plural: 'honey cakes', emoji: '🍰', time: 60, honey: 2, wax: 0, cost: 4, mult: 3.2, unlock: 'oven', store: 'cake', perHoney: true, stat: 'cakes', season: { autumn: 1.25, winter: 1.25 }, line: 'oven' },
+  mead: { short: 'Mead', name: 'Mead', plural: 'bottles of mead', emoji: '🍷', time: 120, honey: 3, wax: 0, cost: 2, mult: 9, unlock: 'cellar', store: 'mead', perHoney: true, stat: 'mead', season: { winter: 1.2 }, line: 'cellar' },
+  cake: { short: 'Cakes', name: 'Honey cake', plural: 'honey cakes', emoji: '🍰', time: 60, honey: 2, wax: 0, cost: 4, mult: 6, unlock: 'oven', store: 'cake', perHoney: true, stat: 'cakes', season: { autumn: 1.25, winter: 1.25 }, line: 'oven' },
 };
 /** Production lines: the workbench does one job at a time; the cellar's barrels and the ovens work side by side. */
 export const LINES = {
@@ -118,8 +118,8 @@ export const UPGRADES = {
   sign: { name: 'Stall sign', blurb: 'More passers-by: everything sells for 15% more a level.', cost: 300, growth: 3.2, max: 12, cat: 'market' },
   combframes: { name: 'Comb frames', blurb: 'Cut whole comb from the frames (honey and a little wax, 2.4× the bulk price, dearer in summer).', cost: 3000, max: 1, cat: 'market' },
   tins: { name: 'Polish tins', blurb: 'Turn beeswax into furniture polish (34 a tin, from 0.6 lb of wax).', cost: 12000, max: 1, cat: 'market' },
-  cellar: { name: 'Mead cellar', blurb: 'Brew mead from honey in 6 barrels at once (3 lb makes a bottle worth 4.4 lb; slow).', cost: 8000, max: 1, cat: 'market' },
-  oven: { name: 'Bakehouse oven', blurb: 'Bake honey cakes two at a time (2 lb of honey makes a cake worth 3.2 lb; dearer in autumn and winter).', cost: 600000, max: 1, cat: 'market' },
+  cellar: { name: 'Mead cellar', blurb: 'Brew mead from honey in 6 barrels at once (3 lb of honey makes a bottle worth 9 lb; slow).', cost: 8000, max: 1, cat: 'market' },
+  oven: { name: 'Bakehouse oven', blurb: 'Bake honey cakes two at a time (2 lb of honey makes a cake worth 6 lb; dearer in autumn and winter).', cost: 600000, max: 1, cat: 'market' },
   apprentice: { name: 'Bench apprentice', blurb: 'Keeps the workbench busy on its own with whatever earns most.', cost: 6000, max: 1, cat: 'market' },
   keeper: { name: 'Stall keeper', blurb: 'Sells everything you make and harvest automatically, even while you are away.', cost: 2000, max: 1, cat: 'market' },
   extractor: { name: 'Honey extractor', blurb: 'Harvests full hives automatically, even while you are away.', cost: 1200, max: 1, cat: 'hives' },

@@ -377,7 +377,7 @@ export function harvest(s, id) {
   if (!h) return 0;
   const season = seasonOf(s.t).id;
   // Leave the winter reserve in autumn and winter; earlier, the bees can refill it in time.
-  const keep = season === 'autumn' || season === 'winter' ? h.reserve : 0;
+  const keep = season === 'autumn' || season === 'winter' ? reserveOf(s, h) : 0;
   const total = hiveHoney(h);
   const take = Math.max(0, total - keep);
   if (take < 0.05) return 0;
@@ -442,10 +442,10 @@ function earn(s, n) {
 }
 
 export function sellHoney(s, f, lb = Infinity) {
-  const have = s.stock.honey[f] || 0;
+  const have = Math.max(0, (s.stock.honey[f] || 0) - (held(s)[`honey:${f}`] || 0));
   const n = Math.min(have, lb);
   if (n <= 0) return 0;
-  s.stock.honey[f] = have - n;
+  s.stock.honey[f] -= n;
   if (s.stock.honey[f] < 1e-6) delete s.stock.honey[f];
   const v = n * honeyPrice(s, f);
   earn(s, v);
@@ -480,7 +480,7 @@ export function sellProducts(s, only) {
 export function sellAll(s) {
   let v = sellProducts(s) + sellWax(s);
   const h = held(s);
-  for (const f of Object.keys(s.stock.honey)) v += sellHoney(s, f, Math.max(0, s.stock.honey[f] - (h[`honey:${f}`] || 0)));
+  for (const f of Object.keys(s.stock.honey)) v += sellHoney(s, f);
   return v;
 }
 
@@ -499,7 +499,12 @@ export function newOrder(s) {
     const [p, P] = made[Math.floor(rand(s) * made.length)];
     // Roughly the same honey-equivalent effort for every product.
     const per = P.honey || P.wax * 4 || 1;
-    o = { item: p, f: P.perHoney ? f : null, n: Math.max(P.honey >= 2 ? 1 : 3, Math.round(scale / (per * 1.5))) };
+    let n = Math.max(P.honey >= 2 ? 1 : 3, Math.round(scale / (per * 1.5)));
+    // Never more than the line can make in about half the order's shortest life.
+    const L = LINES[P.line || 'bench'];
+    const speed = (P.line || 'bench') === 'bench' ? benchSpeed(s) : L.speed;
+    n = Math.min(n, Math.max(L.cap, Math.floor((ORDERS.lifeMin * 0.6 * speed) / P.time) * L.cap));
+    o = { item: p, f: P.perHoney ? f : null, n };
   } else o = { item: 'honey', f, n: Math.max(3, Math.round(scale)) };
   // Customers pay a premium over the stall's price at the time you fill the order.
   o.mult = Math.round((1.6 + rand(s) * 0.8) * 10) / 10;
@@ -555,6 +560,31 @@ function autoSell(s) {
   }
 }
 
+/** What selling would earn right now, keeping back order stock (for button labels). */
+export function sellableHoney(s, f) {
+  return Math.max(0, (s.stock.honey[f] || 0) - (held(s)[`honey:${f}`] || 0));
+}
+export function productsValue(s) {
+  const h = held(s);
+  return goods(s).reduce((a, [p, f, n]) => a + Math.max(0, n - (h[`${p}:${f}`] || 0)) * productPrice(s, p, f), 0);
+}
+
+/** Cancel the jobs waiting on a line (not the ones under way) and return their ingredients. */
+export function clearLine(s, line) {
+  const busy = new Set(s.bench.filter((j) => lineOf(j) === line).slice(0, LINES[line].cap));
+  let n = 0;
+  s.bench = s.bench.filter((j) => {
+    if (lineOf(j) !== line || busy.has(j)) return true;
+    const P = PRODUCTS[j.p];
+    if (P.honey) s.stock.honey[j.f] = (s.stock.honey[j.f] || 0) + P.honey;
+    s.stock.wax += P.wax;
+    s.money += P.cost;
+    n++;
+    return false;
+  });
+  return n;
+}
+
 /** Which production line a job runs on. */
 export const lineOf = (job) => PRODUCTS[job.p]?.line || 'bench';
 
@@ -567,8 +597,9 @@ export function craft(s, p, f, n = 1) {
   if (!P || !lvl(s, P.unlock)) return 0;
   if (P.perHoney && !FLOWERS[f]) return 0;
   let made = 0;
+  const hold = held(s)[`honey:${f}`] || 0;
   for (let i = 0; i < n; i++) {
-    if (P.honey && (s.stock.honey[f] || 0) < P.honey - 1e-9) break;
+    if (P.honey && (s.stock.honey[f] || 0) - hold < P.honey - 1e-9) break;
     if (P.wax && s.stock.wax < P.wax - 1e-9) break;
     if (s.money < P.cost) break;
     if (P.honey) s.stock.honey[f] -= P.honey;
@@ -602,7 +633,8 @@ export function bestJob(s, line) {
   for (const [p, P] of Object.entries(PRODUCTS)) {
     if ((P.line || 'bench') !== line || !lvl(s, P.unlock)) continue;
     if (P.wax && s.stock.wax < P.wax) continue;
-    const kinds = P.perHoney ? Object.keys(s.stock.honey).filter((f) => s.stock.honey[f] >= P.honey) : [null];
+    const h = held(s);
+    const kinds = P.perHoney ? Object.keys(s.stock.honey).filter((f) => s.stock.honey[f] - (h[`honey:${f}`] || 0) >= P.honey) : [null];
     for (const f of kinds) {
       const v = benchValue(s, p, f);
       if (v > bv) { bv = v; best = [p, f]; }
@@ -666,6 +698,15 @@ export function winterNeed(s, h) {
   const se = seasonOf(s.t);
   const left = se.id === 'winter' ? (1 - se.frac) * SEASON_LEN : SEASON_LEN;
   return h.pop * BEE.eat * winterMult(s, h) * left;
+}
+
+/** Honey a harvest leaves in the hive from autumn on: the winter need plus 15%, unless set by hand. */
+export function reserveOf(s, h) {
+  if (h.manualRes) return h.reserve;
+  const full = h.pop * BEE.eat * winterMult(s, h) * SEASON_LEN;
+  const se = seasonOf(s.t);
+  const left = se.id === 'winter' ? full * (1 - se.frac) : full;
+  return Math.ceil(Math.max(5, left * 1.15 - (h.feed || 0)));
 }
 
 export const mitesCost = (s) => Math.round(30 + 0.002 * s.stats.earned ** 0.9);
@@ -787,10 +828,16 @@ export function runOffline(s, seconds) {
     year: seasonOf(s.t).year, made: madeCount(s),
   };
   const achs = [];
+  const starved = new Set();
+  let winters = 0;
   let left = run;
   while (left > 0) {
     const dt = Math.min(2, left);
-    for (const n of step(s, dt)) if (n.kind === 'ach') achs.push(n.name);
+    for (const n of step(s, dt)) {
+      if (n.kind === 'ach') achs.push(n.name);
+      if (n.kind === 'starving') starved.add(n.hive);
+      if (n.kind === 'season' && n.season === 'winter') winters++;
+    }
     left -= dt;
   }
   return {
@@ -798,6 +845,6 @@ export function runOffline(s, seconds) {
     earned: s.money - before.money, harvested: s.stats.harvested - before.harvested,
     stored: s.hives.reduce((a, h) => a + hiveHoney(h), 0) - before.stored,
     bees: totalBees(s) - before.bees, made: madeCount(s) - before.made,
-    achs,
+    achs, starved: starved.size, winters, years: run / YEAR_LEN,
   };
 }

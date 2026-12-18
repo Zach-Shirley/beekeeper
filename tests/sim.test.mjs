@@ -53,9 +53,15 @@ test('harvest in autumn leaves the winter reserve', () => {
   const h = s.hives[0];
   h.honey = { clover: 30 };
   h.reserve = 20;
+  h.manualRes = true;
   const got = S.harvest(s, h.id);
   assert.ok(Math.abs(got - 10) < 1e-9);
   assert.ok(Math.abs(S.hiveHoney(h) - 20) < 1e-9);
+  // Auto reserve covers the whole winter's need with a margin.
+  h.manualRes = false;
+  h.honey = { clover: 80 };
+  S.harvest(s, h.id);
+  assert.ok(S.hiveHoney(h) + h.feed >= S.winterNeed(s, h) * 1.1);
 });
 
 test('bench turns honey into jars worth more than bulk', () => {
@@ -147,4 +153,38 @@ test('every product can be made, sold and ordered', async () => {
   s.orders = [];
   assert.ok(S.sellProducts(s) > 0);
   assert.equal(S.goods(s).length, 0);
+});
+
+test('auto reserve brings an untended apiary through winter in normal weather', () => {
+  const s = S.newGame(12, 0);
+  s.money = 1e4;
+  S.buildHive(s, 'home'); S.buildHive(s, 'home');
+  // An offline player with the extractor: harvests run all autumn.
+  S.buyUpgrade(s, 'extractor');
+  s.events.next = 1e9; // no frosts or other events
+  run(s, 600);
+  assert.ok(s.stats.goodWinters >= 1, 'came through winter');
+});
+
+test('selling, crafting and the apprentice leave order stock alone', () => {
+  const s = S.newGame(13, 0);
+  s.money = 1e6;
+  for (const u of ['labels', 'cellar', 'apprentice']) S.buyUpgrade(s, u);
+  s.stock.honey.clover = 40;
+  s.orders = [{ id: 1, item: 'honey', f: 'clover', n: 30, mult: 2, who: 'the inn', until: 1e9 }];
+  S.sellHoney(s, 'clover');
+  assert.ok(s.stock.honey.clover >= 30);
+  run(s, 60);
+  assert.ok(s.stock.honey.clover >= 30 - 1e-9, `left ${s.stock.honey.clover}`);
+  assert.ok(S.fillOrder(s, 1) > 0);
+});
+
+test('queued jobs can be cancelled for their ingredients', () => {
+  const s = S.newGame(14, 0);
+  s.money = 1e4;
+  S.buyUpgrade(s, 'labels');
+  s.stock.honey.clover = 10;
+  S.craft(s, 'jar', 'clover', 10);
+  assert.equal(S.clearLine(s, 'bench'), 9);
+  assert.equal(s.stock.honey.clover, 9);
 });
