@@ -144,6 +144,7 @@ function act(name, arg, arg2, ev) {
     case 'harvestAll': { const got = S.harvestAll(s); ok = got > 0; if (ok) { sfx.harvest(); toast(`Harvested ${lb(got)} of honey.`); } break; }
     case 'super': ok = S.addSuper(s, +arg); break;
     case 'feed': ok = S.feedSyrup(s, +arg); break;
+    case 'feedShort': { const n = S.feedShort(s); ok = n > 0; if (ok) toast(`Fed ${n} batch${n > 1 ? 'es' : ''} of syrup.${s.hives.some((x) => S.winterShort(s, x) > 0.05) ? ' Some hives are still short: earn more and feed again.' : ' Every hive has enough for winter.'}`, 'green'); break; }
     case 'autoRes': { const h = s.hives.find((x) => x.id === +arg); if (h) h.manualRes = false; break; }
     case 'reserve': { const h = s.hives.find((x) => x.id === +arg); if (h) { h.reserve = S.reserveOf(s, h); h.manualRes = true; } if (h) h.reserve = Math.max(0, Math.min(S.hiveCap(h), h.reserve + +arg2)); break; }
     case 'treat': ok = S.treatMites(s, +arg); break;
@@ -214,6 +215,7 @@ function notes(list) {
     if (n.kind === 'ach') { sfx.ach(); toast(`🏆 Achievement: <b>${esc(n.name)}</b>`, 'gold'); }
     if (n.kind === 'goal') toast(`✔ Goal done: ${esc(n.text)}`, 'green');
     if (n.kind === 'season') toast(seasonLine(n.season));
+    if (n.kind === 'season' && (n.season === 'autumn' || n.season === 'winter')) { const k = s.hives.filter((x) => S.winterShort(s, x) > 0.05).length; if (k) toast(`❄ ${k} hive${k > 1 ? 's are' : ' is'} short of winter food. See the Hives tab.`, 'red'); }
     if (n.kind === 'rain') toast('🌧 Rain shower: the bees stay home for a while.');
     if (n.kind === 'frost') toast(S.lvl(s, 'wraps') ? '🥶 Hard frost. Your winter wraps keep the hives snug.' : s.t < 600 ? '🥶 A light frost: the bees burn a little more food. Later winters bite harder; winter wraps in the Shop help.' : '🥶 Hard frost: hives burn 50% more food for a while. Check winter food in the Hives tab.');
     if (n.kind === 'breed') { sfx.ach(); toast(`🧬 Heritage breed unlocked: <b>${esc(n.name)}</b>. See the Queens tab.`, 'gold'); }
@@ -233,8 +235,8 @@ function notes(list) {
 function seasonLine(id) {
   return {
     spring: '🌱 Spring: dandelions, clover and blossom. Colonies grow fast.',
-    summer: '☀️ Summer: the busiest season. Lavender, sunflowers, linden.',
-    autumn: '🍂 Autumn: harvest leaves a winter reserve in each hive. Check food for winter.',
+    summer: '☀️ Summer: the busiest season. Lavender, sunflowers, linden. Winter is two seasons away (about 5 minutes).',
+    autumn: '🍂 Autumn: winter in 2½ minutes. Harvests now leave a winter reserve in each hive.',
     winter: '❄ Winter: bees cluster and eat their stores. Feed syrup to any hive that runs short.',
   }[id];
 }
@@ -247,7 +249,7 @@ function updateTop() {
   const hist = ui.earnHist || [];
   const rate = hist.length > 1 ? ((hist.at(-1).e - hist[0].e) / Math.max(1, hist.at(-1).t - hist[0].t)) * 60 : 0;
   $('#rate').textContent = rate > 0.05 ? `+${coins(rate)}/min` : '';
-  $('#season').textContent = `${SEASON_NAMES[se.id]} · year ${se.year}`;
+  $('#season').textContent = se.id === 'autumn' ? `${SEASON_NAMES[se.id]} · ❄ in ${clock((1 - se.frac) * SEASON_LEN)}` : `${SEASON_NAMES[se.id]} · year ${se.year}`;
   $('#seasonBar').style.width = `${(se.frac * 100).toFixed(1)}%`;
   $('#seasonBar').className = se.id;
   $('#muteBtn').textContent = muted ? '🔇' : '🔊';
@@ -268,6 +270,7 @@ function attention(m) {
 // ---------- panel ----------
 const btn = (act, label, { a = '', b = '', dis = false, cls = '', n = '' } = {}) =>
   `<button data-act="${act}" data-a="${esc(a)}" data-b="${esc(b)}"${n ? ` data-n="${n}"` : ''} class="${cls}"${dis ? ' disabled' : ''}>${label}</button>`;
+const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 const cost = (c) => `<span class="cost">${coins(c)}</span>`;
 
 function hivesTab() {
@@ -279,6 +282,12 @@ function hivesTab() {
   let h = `<div class="row head"><span><b>${MEADOWS[m].name}</b>: ${hs.length}/${max} hives, ${fmt(hs.reduce((a, x) => a + x.pop, 0))} bees</span>
     <div class="sp"></div>${btn('harvestAll', 'Harvest all')}</div>`;
   h += `<p class="hint">${forageLine(fx)}</p>`;
+  const short = s.hives.filter((x) => S.winterShort(s, x) > 0.05);
+  if (short.length) {
+    const lbs = short.reduce((a, x) => a + S.winterShort(s, x), 0);
+    const feeds = short.reduce((a, x) => a + Math.min(Math.ceil(S.winterShort(s, x) / 10), Math.max(0, Math.ceil((60 - (x.feed || 0)) / 10))), 0);
+    h += `<div class="card alert">❄ ${short.length === 1 ? `Hive ${short[0].id} is` : `${short.length} hives are`} short of winter food by ${lb(lbs)} in all. Bees that run out shrink. Leave honey in them, or feed syrup. ${btn('feedShort', `Feed all short hives ~${coins(feeds * S.syrupCost(s))}`, { cls: 'gold', dis: s.money < S.syrupCost(s) })}</div>`;
+  }
   if (s.swarm) h += `<div class="card alert">🐝 Hive ${s.swarm.hive} in ${MEADOWS[s.swarm.meadow].name} is swarming. ${btn('swarm', 'Catch the swarm', { cls: 'gold' })}</div>`;
   for (const x of hs) {
     const honey = S.hiveHoney(x);
@@ -494,7 +503,7 @@ const shapeOf = (x) => x.replace(/[\d.,]+/g, '#').replace(/[KMBT]?¢/g, '¢');
 function renderPanel(force, hold = false) {
   if (!s) return;
   if (ui.pointerDown && !force) return;
-  const t = TABS.filter(([id]) => id !== 'yard' || S.lvl(s, 'yard') || s.yard.queens.length || s.runs).map(([id, label]) => `<button data-act="tab" data-a="${id}" class="${ui.tab === id ? 'on' : ''}">${label}${id === 'hives' && S.hivesIn(s, ui.meadow).some((h) => h.mites || h.starving) ? ' !' : ''}${id === 'yard' && s.yard.queens.length ? ' •' : ''}${id === 'stall' && s.orders.length ? ` <span class="badge${s.orders.some((o) => S.orderHave(s, o) >= o.n - 1e-9) ? ' ready' : ''}">${s.orders.length}</span>` : ''}</button>`).join('');
+  const t = TABS.filter(([id]) => id !== 'yard' || S.lvl(s, 'yard') || s.yard.queens.length || s.runs).map(([id, label]) => `<button data-act="tab" data-a="${id}" class="${ui.tab === id ? 'on' : ''}">${label}${id === 'hives' && (S.hivesIn(s, ui.meadow).some((h) => h.mites || h.starving) || s.hives.some((h) => S.winterShort(s, h) > 0.05)) ? ' !' : ''}${id === 'yard' && s.yard.queens.length ? ' •' : ''}${id === 'stall' && s.orders.length ? ` <span class="badge${s.orders.some((o) => S.orderHave(s, o) >= o.n - 1e-9) ? ' ready' : ''}">${s.orders.length}</span>` : ''}</button>`).join('');
   if (tabs.innerHTML !== t) tabs.innerHTML = t;
   const body = { hives: hivesTab, meadow: meadowTab, stall: stallTab, shop: shopTab, yard: yardTab, goals: goalsTab }[ui.tab]();
   if (body !== ui.panelHtml) {

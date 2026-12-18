@@ -340,3 +340,15 @@ test('royal commissions come only after the warrant, pay more and are counted ac
   const n = S.sellApiary(s, 0);
   assert.equal(n.life.royal, 1, 'kept after a sale');
 });
+
+test('winterShort flags hungry hives only in autumn and winter, and feedShort covers them', () => {
+  const s = S.newGame(41, 0);
+  const h = s.hives[0];
+  h.pop = 30000;
+  assert.equal(S.winterShort(s, h), 0, 'not in spring');
+  s.t = 2 * SEASON_LEN + 1; // autumn
+  assert.ok(S.winterShort(s, h) > 0);
+  s.money = 1e6;
+  assert.ok(S.feedShort(s) > 0);
+  assert.ok(S.winterShort(s, h) <= 0.05 || h.feed >= 60);
+});

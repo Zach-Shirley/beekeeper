@@ -776,6 +776,18 @@ export function feedSyrup(s, id) {
   h.feed = (h.feed || 0) + SYRUP.lb;
   return true;
 }
+/** Lb a hive is short of for winter (autumn and winter only; 0 otherwise). */
+export function winterShort(s, h) {
+  const se = seasonOf(s.t).id;
+  if (se !== 'autumn' && se !== 'winter') return 0;
+  return Math.max(0, winterNeed(s, h) - hiveHoney(h) - (h.feed || 0));
+}
+/** Feed syrup to every short hive until each is covered or the money runs out. Returns feeds bought. */
+export function feedShort(s) {
+  let n = 0;
+  for (const h of s.hives) while (winterShort(s, h) > 0.05 && feedSyrup(s, h.id)) n++;
+  return n;
+}
 export const syrupCost = (s) => Math.round(SYRUP.cost * (1 + s.hives.length * 0.2));
 /** Lb of food a hive will need for the rest of this winter (or a whole winter, before it starts). */
 export function winterNeed(s, h) {
