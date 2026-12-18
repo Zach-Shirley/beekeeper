@@ -103,6 +103,7 @@ function act(s) {
 const results = [];
 for (let seed = 1; seed <= seeds; seed++) {
   const s = S.newGame(seed, 0);
+  s.favour = +(process.env.FAVOUR || 0);
   const when = {};
   const goalsAt = [];
   let t = 0;
@@ -120,7 +121,7 @@ for (let seed = 1; seed <= seeds; seed++) {
       console.log(`${(t / 60).toFixed(0)}m ${S.seasonOf(s.t).id.slice(0, 3)} money ${s.money.toFixed(0)} earned ${s.stats.earned.toFixed(0)} hives ${s.hives.length} ${m} | ${plots} | up ${JSON.stringify(s.up)}`);
     }
   }
-  results.push({ stars: S.stars(s), royal: !!s.meadows.royal, seed, goalsAt, when, money: s.money, earned: s.stats.earned, hives: s.hives.length, bees: S.totalBees(s), goal: s.goal, ach: Object.keys(s.ach).length, meadows: Object.keys(s.meadows) });
+  results.push({ gain: S.favourGain(s), stars: S.stars(s), royal: !!s.meadows.royal, seed, goalsAt, when, money: s.money, earned: s.stats.earned, hives: s.hives.length, bees: S.totalBees(s), goal: s.goal, ach: Object.keys(s.ach).length, meadows: Object.keys(s.meadows) });
 }
 
 const fmt = (t) => t == null ? '  —  ' : `${String(Math.floor(t / 3600)).padStart(1)}h${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`;
@@ -130,4 +131,4 @@ for (const g of GOALS) {
   const med = ts.length ? ts[Math.floor(ts.length / 2)] : null;
   console.log(`${fmt(med)}  ${ts.length}/${seeds}  ${g.text}`);
 }
-for (const r of results) console.log(`stars ${r.stars} royal ${r.royal} seed ${r.seed}: goals ${r.goal}/${GOALS.length}, ach ${r.ach}, hives ${r.hives}, bees ${Math.round(r.bees)}, earned ${r.earned.toExponential(2)}, meadows ${r.meadows.join(',')}`);
+for (const r of results) console.log(`gain ${r.gain} stars ${r.stars} royal ${r.royal} seed ${r.seed}: goals ${r.goal}/${GOALS.length}, ach ${r.ach}, hives ${r.hives}, bees ${Math.round(r.bees)}, earned ${r.earned.toExponential(2)}, meadows ${r.meadows.join(',')}`);

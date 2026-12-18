@@ -335,7 +335,7 @@ export function draw(g, s, m, ui, now) {
   if (m === 'orchard' || m === 'hill') trees(g, m, season, C);
   if (m === 'home') cottage(g, season, tsec);
   if (m === 'river') willows(g, season);
-  if (m === 'royal') topiary(g, season);
+  if (m === 'royal') topiary(g, season, tsec);
   // field
   g.restore();
   g.fillStyle = C.grass;
@@ -527,7 +527,7 @@ function cottage(g, season, tsec) {
   g.stroke();
 }
 
-function topiary(g, season) {
+function topiary(g, season, tsec) {
   for (let i = 0; i < 6; i++) {
     const x = 60 + i * 140;
     const y = 250;
@@ -539,10 +539,66 @@ function topiary(g, season) {
     g.arc(x, y - 34, 8, 0, Math.PI * 2);
     g.fill();
   }
-  g.fillStyle = '#e8e2d4';
-  g.fillRect(380, 226, 40, 24);
-  g.fillStyle = '#9fd0e8';
-  g.fillRect(384, 228, 32, 6);
+  fountain(g, 550, 248, season, tsec);
+}
+
+/** A two-tier stone fountain with arcs of water (frozen still in winter). */
+function fountain(g, x, y, season, tsec) {
+  const stone = '#e6dfcf';
+  const shade = '#bdb39d';
+  const water = season === 'winter' ? '#dff0fa' : '#8fcbea';
+  // basin
+  g.fillStyle = shade;
+  g.beginPath(); g.ellipse(x, y, 46, 11, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = stone;
+  g.fillRect(x - 46, y - 14, 92, 14);
+  g.beginPath(); g.ellipse(x, y - 14, 46, 10, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = water;
+  g.beginPath(); g.ellipse(x, y - 14, 39, 7, 0, 0, Math.PI * 2); g.fill();
+  // column and upper bowl
+  g.fillStyle = stone;
+  g.fillRect(x - 5, y - 46, 10, 32);
+  g.fillStyle = shade;
+  g.beginPath(); g.ellipse(x, y - 46, 20, 6, 0, 0, Math.PI); g.fill();
+  g.fillStyle = stone;
+  g.beginPath(); g.ellipse(x, y - 48, 20, 5, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = water;
+  g.beginPath(); g.ellipse(x, y - 48, 15, 3, 0, 0, Math.PI * 2); g.fill();
+  // finial
+  g.fillStyle = stone;
+  g.fillRect(x - 2, y - 60, 4, 12);
+  g.beginPath(); g.arc(x, y - 61, 3.5, 0, Math.PI * 2); g.fill();
+  if (season === 'winter') {
+    // icicles
+    g.fillStyle = '#f4fbff';
+    for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(x + k * 5 - 2, y - 45); g.lineTo(x + k * 5 + 2, y - 45); g.lineTo(x + k * 5, y - 38 - Math.abs(k)); g.fill(); }
+    return;
+  }
+  // jets: water rises from the finial and falls into the upper bowl, then spills to the basin
+  g.strokeStyle = 'rgba(160,215,245,.85)';
+  g.lineWidth = 1.6;
+  for (const dir of [-1, 1]) {
+    g.beginPath(); g.moveTo(x, y - 63); g.quadraticCurveTo(x + dir * 9, y - 76, x + dir * 15, y - 50); g.stroke();
+    g.beginPath(); g.moveTo(x + dir * 19, y - 47); g.quadraticCurveTo(x + dir * 27, y - 44, x + dir * 31, y - 16); g.stroke();
+  }
+  // droplets running along the arcs
+  g.fillStyle = 'rgba(255,255,255,.95)';
+  for (let k = 0; k < 6; k++) {
+    const u = (tsec * 0.9 + k / 6) % 1;
+    const dir = k % 2 ? 1 : -1;
+    const ax = x + dir * (u * 15);
+    const ay = y - 63 - 13 * 4 * u * (1 - u) * 1.4 + u * 13;
+    g.beginPath(); g.arc(ax, ay, 1.4, 0, Math.PI * 2); g.fill();
+    const bx = x + dir * (19 + u * 12);
+    const by = y - 47 + u * u * 31;
+    g.beginPath(); g.arc(bx, by, 1.2, 0, Math.PI * 2); g.fill();
+  }
+  // ripples
+  g.strokeStyle = 'rgba(255,255,255,.6)';
+  g.lineWidth = 1;
+  const r = (tsec * 0.6) % 1;
+  g.beginPath(); g.ellipse(x - 28, y - 14, 3 + r * 7, 1 + r * 2, 0, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.ellipse(x + 28, y - 14, 3 + ((r + 0.5) % 1) * 7, 1 + ((r + 0.5) % 1) * 2, 0, 0, Math.PI * 2); g.stroke();
 }
 
 function willows(g, season) {

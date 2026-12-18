@@ -20,8 +20,9 @@ A calm idle game for phone and desktop. Bees fly from your hives to the flowers 
 - **Meadows.** Heather Hill (wild thyme, rosemary, heather, winter heath), the Old Orchard (apple, acacia and orange blossom) and River Meadow (linden, sweet chestnut and meadowsweet), each with its own scenery.
 - **Shop.** 19 upgrades for hives, meadows and the market, including an extractor and a stall keeper that work while you are away.
 - **Away time.** Progress continues while you are away, capped at 8 hours (16 with the night lantern). The game shows what happened when you return.
-- 23 goals and 35 achievements.
-- **After the royal warrant** the game keeps going: the Royal Garden opens (1B coins, grows every flower), and each further 10× in coins earned adds a star to the warrant, each raising every stall price by 10%. Saves in your browser.
+- 23 goals and 38 achievements.
+- **After the royal warrant** the game keeps going: the Royal Garden opens (1B coins, grows every flower), and each further 10× in coins earned adds a star to the warrant, each raising every stall price by 10%.
+- **Sell the apiary** (Goals tab, after the warrant) to start again with one hive and keep royal favour for good: floor(√(coins earned this run ÷ 25M)) points, each adding 10% to every price and 5% to every flower. Achievements and lifetime records carry over. Selling at the warrant gives about 3 points; staying on to about 5 hours gives about 8. Saves in your browser.
 - Keys: Space pauses, M mutes, H harvests all, S sells everything.
 
 ## Balance
@@ -39,6 +40,16 @@ A calm idle game for phone and desktop. Bees fly from your hives to the flowers 
 | Open River Meadow | 2h24 | 3h01 |
 | Every honey, 26 hives | 3h04 | 3h53 |
 | Earn 250M coins (last goal) | 3h15 | 4h05 |
+
+Later runs, measured the same way (active bot, 3 seeds):
+
+| Favour at the start | Warrant reached |
+|---|---|
+| 0 (first run) | 3h16 |
+| 3 | 2h23 |
+| 6 | 1h57 |
+| 12 | 1h26 |
+| 25 | 1h02 |
 
 ## Development
 

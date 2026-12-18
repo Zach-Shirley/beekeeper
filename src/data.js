@@ -100,6 +100,9 @@ export const WAX_PRICE = 5;
 /** After the warrant: each further 10× in coins earned adds a star, and each star adds 10% to every stall price. */
 export const STARS = { first: 2.5e9, step: 10, bonus: 1.1 };
 
+/** Selling the apiary after the warrant: favour = floor(sqrt(coins earned this run / per)). Each point adds price% to every price and forage% to every flower, for good. */
+export const FAVOUR = { per: 2.5e7, price: 0.1, forage: 0.05 };
+
 /** Customer orders at the stall. */
 export const ORDERS = { first: 45, gapMin: 50, gapMax: 110, max: 3, lifeMin: 150, lifeMax: 260 };
 export const CUSTOMERS = ['the baker', 'a tea shop', 'the inn', 'a chemist', 'the vicarage', 'a candle maker', 'the school fete', 'a wedding party', 'the mill', 'a sweet shop', 'the doctor', 'a cheesemonger'];
@@ -168,6 +171,9 @@ export const ACHIEVEMENTS = [
   { id: 'earn100m', name: 'Royal warrant', blurb: 'Earn 100,000,000 coins in total.' },
   { id: 'storm', name: 'Weathered', blurb: 'Ride out 10 rain showers.' },
   { id: 'royalGarden', name: 'By appointment', blurb: 'Open the Royal Garden.' },
+  { id: 'prestige1', name: 'A fresh start', blurb: 'Sell your apiary for royal favour.' },
+  { id: 'prestige3', name: 'Old hand', blurb: 'Sell your apiary three times.' },
+  { id: 'favour20', name: 'Royal favourite', blurb: 'Hold 20 points of royal favour.' },
   { id: 'star1', name: 'Warrant star', blurb: 'Earn a star on your royal warrant.' },
   { id: 'star5', name: 'Five stars', blurb: 'Earn five stars on your royal warrant.' },
   { id: 'swarm', name: 'Swarm catcher', blurb: 'Catch a swarm into a new hive.' },

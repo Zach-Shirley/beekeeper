@@ -221,3 +221,27 @@ test('first-winter frosts are mild', () => {
   const used2 = b - S.hiveHoney(h);
   assert.ok(used2 / used1 > 1.25, `${used1} vs ${used2}`);
 });
+
+test('selling the apiary: favour carries over and makes the next run richer', async () => {
+  const { GOALS, FAVOUR } = await import('../src/data.js');
+  const s = S.newGame(17, 0);
+  assert.equal(S.favourGain(s), 0, 'nothing before the warrant');
+  assert.equal(S.sellApiary(s), null);
+  s.goal = GOALS.length;
+  s.stats.earned = 9 * FAVOUR.per * 1.01;
+  s.ach = { first: 1 };
+  assert.equal(S.favourGain(s), 3);
+  const p0 = S.honeyPrice(S.newGame(1, 0), 'clover');
+  const n = S.sellApiary(s, 0);
+  assert.equal(n.favour, 3);
+  assert.equal(n.runs, 1);
+  assert.equal(n.goal, 0);
+  assert.equal(n.hives.length, 1);
+  assert.ok(n.ach.first != null, 'achievements kept');
+  assert.ok(Math.abs(S.honeyPrice(n, 'clover') / p0 - 1.3) < 1e-9);
+  assert.ok(Math.abs(S.patchRate(n, 'clover', 'spring', {}) / S.patchRate(S.newGame(1, 0), 'clover', 'spring', {}) - 1.15) < 1e-9);
+  // survives a save round trip
+  const back = S.migrate(JSON.parse(JSON.stringify(n)));
+  assert.equal(back.favour, 3);
+  assert.equal(back.life.earned, s.stats.earned);
+});

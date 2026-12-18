@@ -93,6 +93,18 @@ async function session(name, opts) {
   const goalText = await page.locator('#goal').innerText();
   if (!/warrant/i.test(goalText) || !/star/i.test(goalText)) problems.push(`${name}: no warrant/star line after the last goal: ${goalText}`);
   await shot('7-royal');
+  // Sell the apiary through the Goals tab button.
+  await page.evaluate(() => { window.confirm = () => true; });
+  await page.click('#tabs button[data-a=goals]');
+  await page.click('button[data-act=prestige]');
+  await page.waitForTimeout(600);
+  const pr = await page.evaluate(() => ({ f: window.__bee.s.favour, g: window.__bee.s.goal, h: window.__bee.s.hives.length }));
+  if (!(pr.f > 0 && pr.g === 0 && pr.h === 1)) problems.push(`${name}: selling the apiary did not reset with favour: ${JSON.stringify(pr)}`);
+  await page.reload();
+  await page.waitForTimeout(800);
+  const kept = await page.evaluate(() => window.__bee.s && window.__bee.s.favour);
+  if (kept !== pr.f) problems.push(`${name}: favour lost on reload (${kept})`);
+  await shot('8-prestige');
   // Reload keeps the save.
   const before = await page.evaluate(() => window.__bee.s.stats.harvested);
   await page.reload();
