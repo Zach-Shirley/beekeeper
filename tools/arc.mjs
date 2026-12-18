@@ -87,9 +87,9 @@ function act(s) {
     if (S.lvl(s, 'yard') && !s.yard.rearing) {
       const plain = s.hives.find((h) => !h.queen) || s.hives.find((h) => h.queen !== 'royal');
       // Rear the best queen it can comfortably afford (6x her cost), if some hive has a worse one.
-      const best = Object.keys(STRAINS).filter((q) => S.canRear(s, q) && (s.money > STRAINS[q].cost * 6 || q === 'golden')).sort((a, b) => qScore(b) - qScore(a))[0];
+      const best = Object.keys(STRAINS).filter((q) => S.canRear(s, q) && (s.money > S.queenCost(s, q) * 6 || q === 'golden')).sort((a, b) => qScore(b) - qScore(a))[0];
       const worst = Math.min(...s.hives.map((h) => (h.queen ? qScore(h.queen) : 1)));
-      if (best && qScore(best) > worst) opts.push({ c: STRAINS[best].cost, go: () => S.rearQueen(s, best) });
+      if (best && qScore(best) > worst) opts.push({ c: S.queenCost(s, best), go: () => S.rearQueen(s, best) });
     }
     opts.sort((a, b) => a.c - b.c);
     const o = opts.find((x) => x.c <= s.money);

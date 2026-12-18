@@ -352,3 +352,12 @@ test('winterShort flags hungry hives only in autumn and winter, and feedShort co
   assert.ok(S.feedShort(s) > 0);
   assert.ok(S.winterShort(s, h) <= 0.05 || h.feed >= 60);
 });
+
+test('the first normal queen raised in a run is free, the next costs full price', () => {
+  const s = S.newGame(51, 0);
+  s.up.yard = 1;
+  s.money = 0;
+  assert.equal(S.queenCost(s, 'golden'), 0);
+  assert.ok(S.rearQueen(s, 'golden'));
+  assert.ok(S.queenCost(s, 'golden') > 0);
+});

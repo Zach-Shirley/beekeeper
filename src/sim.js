@@ -821,10 +821,17 @@ export function catchSwarm(s) {
   return true;
 }
 
+/** The first queen ever raised in a run's yard is free (a normal strain only); after that, the strain's price. */
+export function queenCost(s, strain) {
+  const Q = STRAINS[strain];
+  return !Q ? Infinity : !s.stats.reared && !Q.heritage ? 0 : Q.cost;
+}
 export function rearQueen(s, strain) {
   const S = STRAINS[strain];
-  if (!lvl(s, 'yard') || s.yard.rearing || !S || !canRear(s, strain) || s.money < S.cost) return false;
-  s.money -= S.cost;
+  const c = queenCost(s, strain);
+  if (!lvl(s, 'yard') || s.yard.rearing || !S || !canRear(s, strain) || s.money < c) return false;
+  s.money -= c;
+  s.stats.reared = (s.stats.reared || 0) + 1;
   s.yard.rearing = { strain, left: S.time, total: S.time };
   return true;
 }

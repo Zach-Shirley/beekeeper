@@ -400,7 +400,7 @@ function stallTab() {
   if (!honey.length && st.wax < 0.01 && !made.length) h += `<p class="hint">${s.stats.harvested > 0 && ['autumn', 'winter'].includes(se) ? 'Nothing to sell. From autumn the bees keep a winter reserve in each hive (you can lower it in the Hives tab). Spring brings new honey.' : 'Nothing to sell yet. Harvest a hive first: tap it in the meadow.'}</p>`;
   for (const [f, v] of honey) {
     h += `<div class="card"><div class="row"><i class="dot" style="background:${FLOWERS[f].color};border-color:${FLOWERS[f].center}"></i><div><b>${FLOWERS[f].honey}</b><div class="small muted">${lb(v)} · ${coins(S.honeyPrice(s, f))}/lb</div></div><div class="sp"></div>
-      ${btn('sellHoney', `Sell ${cost(S.sellableHoney(s, f) * S.honeyPrice(s, f))}`, { a: f, dis: S.sellableHoney(s, f) <= 0 })}</div>${craftButtons(f, v) ? `<div class="row btns wrap">${craftButtons(f, v)}</div>` : ''}</div>`;
+      ${S.sellableHoney(s, f) > 0.01 ? btn('sellHoney', `Sell ${cost(S.sellableHoney(s, f) * S.honeyPrice(s, f))}${S.sellableHoney(s, f) < v - 0.01 ? ' (rest for orders)' : ''}`, { a: f }) : '<span class="small muted">Kept for an order</span>'}</div>${craftButtons(f, v) ? `<div class="row btns wrap">${craftButtons(f, v)}</div>` : ''}</div>`;
   }
   if (st.wax > 0.01) {
     const wb = Object.entries(PRODUCTS).filter(([, P]) => !P.perHoney && S.lvl(s, P.unlock))
@@ -411,7 +411,7 @@ function stallTab() {
   if (made.length) {
     const v = S.productsValue(s);
     const list = made.map(([p, f, n]) => `${fmt(n)} ${PRODUCTS[p].emoji}${f ? ` ${FLOWERS[f].name.toLowerCase()}` : ''}`).join(', ');
-    h += `<div class="row card"><span>🧺</span><div><b>On the stall</b><div class="small muted">${list}</div></div><div class="sp"></div>${btn('sellProducts', `Sell ${cost(v)}`, { dis: v <= 0 })}</div>`;
+    h += `<div class="row card"><span>🧺</span><div><b>On the stall</b><div class="small muted">${list}</div></div><div class="sp"></div>${v > 0.01 ? btn('sellProducts', `Sell ${cost(v)}`) : '<span class="small muted">Kept for orders</span>'}</div>`;
   }
   h += '<h3>Making</h3>';
   const any = Object.values(PRODUCTS).some((P) => S.lvl(s, P.unlock));
@@ -457,7 +457,7 @@ function yardTab() {
     h += `<div class="bar"><i style="width:${(100 * (1 - r.left / r.total)).toFixed(0)}%"></i><span>Raising a ${STRAINS[r.strain].name}: ${Math.ceil(r.left)}s left</span></div>`;
   }
   const row = (id, Q) => (S.canRear(s, id)
-    ? `<div class="row card"><div><b>${Q.heritage ? '🧬' : '👑'} ${Q.name}</b><div class="small muted">${Q.blurb} · raised in ${dur(Q.time)}</div></div><div class="sp"></div>${yard ? btn('rear', `Raise ${cost(Q.cost)}`, { a: id, dis: !!s.yard.rearing || s.money < Q.cost }) : ''}</div>`
+    ? `<div class="row card"><div><b>${Q.heritage ? '🧬' : '👑'} ${Q.name}</b><div class="small muted">${Q.blurb} · raised in ${dur(Q.time)}</div></div><div class="sp"></div>${yard ? btn('rear', S.queenCost(s, id) ? `Raise ${cost(S.queenCost(s, id))}` : 'Raise free', { a: id, dis: !!s.yard.rearing || s.money < S.queenCost(s, id), cls: S.queenCost(s, id) ? '' : 'gold' }) : ''}</div>`
     : `<div class="row card done"><div><b>🔒 ${Q.name}</b><div class="small muted">${Q.blurb}. Unlock for good: ${BREED_UNLOCKS[id].text.toLowerCase()}.</div></div></div>`);
   if (s.yard.queens.length) {
     h += '<h3>Ready queens</h3>';
