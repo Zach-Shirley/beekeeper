@@ -22,7 +22,7 @@ A calm idle game for phone and desktop. Bees fly from your hives to the flowers 
 - **Away time.** Progress continues while you are away, capped at 8 hours (16 with the night lantern). The game shows what happened when you return.
 - 23 goals and 41 achievements.
 - **After the royal warrant** the game keeps going: the Royal Garden opens (1B coins, grows every flower), and each further 10× in coins earned adds a star to the warrant, each raising every stall price by 10%.
-- **Sell the apiary** (Goals tab, after the warrant) to start again with one hive and keep royal favour for good: floor(√(coins earned this run ÷ 25M)) points, each adding 10% to every price and 5% to every flower. Achievements and lifetime records carry over. Selling at the warrant gives about 3 points; staying on to about 5 hours gives about 8. Saves in your browser.
+- **Sell the apiary** (Goals tab, after the warrant) to start again with one hive and keep royal favour for good: floor(√(coins earned this run ÷ 25M)) points (slower past 3× the warrant target), each adding 10% to every price and 5% to every flower. Achievements and lifetime records carry over. Selling at the warrant gives about 3 points; staying on gives more, but coins beyond 3× the warrant target count far less. Saves in your browser.
 - Keys: Space pauses, M mutes, H harvests all, S sells everything.
 
 ## Balance
@@ -55,7 +55,9 @@ The warrant target rises with favour: 250M × (1 + favour/10)^1.5 coins (about 9
 
 With `CHAIN=1` the bot decides for itself, selling once its favour per hour of the run starts to fall (in practice soon after each warrant). Over 30 hours (3 seeds) it sold 8–10 times. Runs went 3h26, 2h42, 2h12, 1h52, 1h39, then held at about 1h22–1h41, ending with 56–82 favour. With the old fixed 250M warrant, runs kept shrinking (down to 49 minutes by favour 40+). A steeper exponent of 2 made late runs grow back to 3–4h42, too grindy.
 
-**Heritage breeds** (Queens tab) are five queen breeds unlocked for good across runs: Mountain Black (first sale), Ligurian Gold (10 favour), Wax-maker (three sales), Carpathian Calm (20 favour, never swarms) and Crown-line (40 favour). Once unlocked they can be raised in the queen yard, and every new apiary starts with one queen of each unlocked breed. Measured over 30 chained hours (3 seeds), all five unlock by about the 8th sale (about 15 hours in). Late runs settle at about 1h20 for the active bot (about 1h30 without breeds) and about 1h43 for the lazy bot (about 1h55 without). The lazy bot's first run is still 4h13–4h32.
+**Heritage breeds** (Queens tab) are five queen breeds unlocked for good across runs: Mountain Black (first sale), Ligurian Gold (10 favour), Wax-maker (three sales), Carpathian Calm (20 favour, never swarms) and Crown-line (40 favour). Once unlocked they can be raised in the queen yard, and every new apiary starts with a free queen of your strongest unlocked breed (one of each made no measurable difference, since a new apiary has one hive). Hives show their breed under the number, and heritage bees fly in their breed's colour. Measured over 30 chained hours (3 seeds), all five unlock by about the 8th sale (about 15 hours in). Late runs settle at about 1h20 for the active bot (about 1h30 without breeds) and about 1h43 for the lazy bot (about 1h55 without). The lazy bot's first run is still 4h13–4h32.
+
+Two soft caps keep very long careers in shape. Past 100 favour, the warrant target grows only in step with favour. Favour from coins earned beyond 3× the warrant target grows with the fourth root, not the square root, so staying long after the warrant pays less. In a 40-hour lazy chain the lazy bot reaches the warrant at a steady 1h35–1h45 per run; its longest late runs fell from 3h42 to 2h45–3h03. The active bot was unchanged (about 1h20).
 
 ## Development
 

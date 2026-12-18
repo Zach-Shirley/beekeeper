@@ -47,7 +47,7 @@ export const MEADOWS = {
   orchard: { name: 'Old Orchard', plots: 8, maxPlots: 12, hives: 6, cost: 1500000, sky: '#d6e9f0', grass: '#a6cf7a', grassDark: '#83b058' },
   river: { name: 'River Meadow', plots: 10, maxPlots: 14, hives: 8, cost: 20000000, sky: '#c4e4ee', grass: '#8fc98a', grassDark: '#6daa69' },
   /** Opens after the royal warrant: every flower grows here. */
-  royal: { name: 'Royal Garden', plots: 12, maxPlots: 16, hives: 8, cost: 1e9, all: true, afterWarrant: true, sky: '#cfe6f5', grass: '#97cf7c', grassDark: '#74b25a' },
+  royal: { label: 'Royal', tint: '#b98ae6', name: 'Royal Garden', plots: 12, maxPlots: 16, hives: 8, cost: 1e9, all: true, afterWarrant: true, sky: '#cfe6f5', grass: '#97cf7c', grassDark: '#74b25a' },
 };
 export const MEADOW_IDS = Object.keys(MEADOWS);
 
@@ -101,7 +101,8 @@ export const WAX_PRICE = 5;
 export const STARS = { first: 2.5e9, step: 10, bonus: 1.1 };
 
 /** Selling the apiary after the warrant: favour = floor(sqrt(coins earned this run / per)). Each point adds price% to every price and forage% to every flower, for good. */
-export const FAVOUR = { per: 2.5e7, price: 0.1, forage: 0.05, warrant: 2.5e8, warrantExp: 1.5 };
+/** Above `softAt` favour the warrant target grows linearly (exponent 1) instead of ^warrantExp. */
+export const FAVOUR = { per: 2.5e7, price: 0.1, forage: 0.05, warrant: 2.5e8, warrantExp: 1.5, softAt: 100, overflowAt: 3, overflowExp: 0.25 };
 
 /** Customer orders at the stall. */
 export const ORDERS = { first: 45, gapMin: 50, gapMax: 110, max: 3, lifeMin: 150, lifeMax: 260 };
@@ -109,17 +110,17 @@ export const CUSTOMERS = ['the baker', 'a tea shop', 'the inn', 'a chemist', 'th
 
 /** Queen strains, raised in the queen-rearing yard. */
 export const STRAINS = {
-  golden: { name: 'Golden queen', blurb: 'Forages 30% more', cost: 2500, time: 120, forage: 1.3 },
-  dark: { name: 'Dark queen', blurb: 'Eats 45% less in winter, loses fewer bees', cost: 2500, time: 120, winter: 0.55 },
-  gentle: { name: 'Gentle queen', blurb: 'Colony grows 40% bigger', cost: 4000, time: 150, cap: 1.4 },
+  golden: { label: 'Golden', tint: '#f5c242', name: 'Golden queen', blurb: 'Forages 30% more', cost: 2500, time: 120, forage: 1.3 },
+  dark: { label: 'Dark', tint: '#8c6a3c', name: 'Dark queen', blurb: 'Eats 45% less in winter, loses fewer bees', cost: 2500, time: 120, winter: 0.55 },
+  gentle: { label: 'Gentle', tint: '#f2d38a', name: 'Gentle queen', blurb: 'Colony grows 40% bigger', cost: 4000, time: 150, cap: 1.4 },
   royal: { name: 'Royal queen', blurb: 'All three, a little less of each', cost: 400000, time: 300, forage: 1.2, winter: 0.7, cap: 1.25 },
   // Heritage breeds: unlocked for good by milestones across runs (see BREED_UNLOCKS). Every new run starts
-  // with one queen of each unlocked breed waiting in the yard.
-  black: { heritage: true, name: 'Mountain Black queen', blurb: 'Eats 55% less in winter, forages 15% more', cost: 20000, time: 150, winter: 0.45, forage: 1.15 },
-  ligurian: { heritage: true, name: 'Ligurian Gold queen', blurb: 'Forages 45% more, colony 20% bigger', cost: 150000, time: 180, forage: 1.45, cap: 1.2 },
-  waxer: { heritage: true, name: 'Wax-maker queen', blurb: 'Twice the wax at every harvest, forages 20% more', cost: 60000, time: 150, wax: 2, forage: 1.2 },
-  calm: { heritage: true, name: 'Carpathian Calm queen', blurb: 'Colony 60% bigger, never swarms, forages 15% more', cost: 2000000, time: 240, cap: 1.6, forage: 1.15, noSwarm: true },
-  crown: { heritage: true, name: 'Crown-line queen', blurb: 'Forages 60% more, colony 50% bigger, eats half in winter, 1.5× wax', cost: 30000000, time: 300, forage: 1.6, cap: 1.5, winter: 0.5, wax: 1.5 },
+  // with a queen of the strongest unlocked breed waiting in the yard.
+  black: { label: 'Black', tint: '#6b5640', heritage: true, name: 'Mountain Black queen', blurb: 'Eats 55% less in winter, forages 15% more', cost: 20000, time: 150, winter: 0.45, forage: 1.15 },
+  ligurian: { label: 'Ligurian', tint: '#ffd84d', heritage: true, name: 'Ligurian Gold queen', blurb: 'Forages 45% more, colony 20% bigger', cost: 150000, time: 180, forage: 1.45, cap: 1.2 },
+  waxer: { label: 'Wax-maker', tint: '#e9c98a', heritage: true, name: 'Wax-maker queen', blurb: 'Twice the wax at every harvest, forages 20% more', cost: 60000, time: 150, wax: 2, forage: 1.2 },
+  calm: { label: 'Calm', tint: '#c8b27a', heritage: true, name: 'Carpathian Calm queen', blurb: 'Colony 60% bigger, never swarms, forages 15% more', cost: 2000000, time: 240, cap: 1.6, forage: 1.15, noSwarm: true },
+  crown: { label: 'Crown', tint: '#c99af0', heritage: true, name: 'Crown-line queen', blurb: 'Forages 60% more, colony 50% bigger, eats half in winter, 1.5× wax', cost: 30000000, time: 300, forage: 1.6, cap: 1.5, winter: 0.5, wax: 1.5 },
 };
 
 /** How each heritage breed is unlocked; `s` is the state of the current run (favour and runs carry over). */

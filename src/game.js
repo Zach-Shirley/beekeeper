@@ -173,7 +173,7 @@ function act(name, arg, arg2, ev) {
       if (!g) { ok = false; break; }
       const f0 = s.favour || 0;
       const lose = [`${s.hives.length} hives`, `${Object.keys(s.meadows).length - 1} extra meadow${Object.keys(s.meadows).length === 2 ? '' : 's'}${s.meadows.royal ? ' (Royal Garden included)' : ''}`, 'all shop upgrades', 'queens', `${coins(s.money)} in hand`, S.stars(s) ? `${S.stars(s)} warrant star${S.stars(s) > 1 ? 's' : ''}` : null].filter(Boolean).join(', ');
-      if (!confirm(`Sell the apiary for +${g} royal favour?\n\nPrices ×${(1 + f0 * 0.1).toFixed(1)} → ×${(1 + (f0 + g) * 0.1).toFixed(1)}, flowers ×${(1 + f0 * 0.05).toFixed(2)} → ×${(1 + (f0 + g) * 0.05).toFixed(2)}, for good.\n\nYou give up: ${lose}. You start again with one hive in the Home Meadow and replay the goals.\nYou keep: royal favour, achievements, records and heritage breeds (one queen of each comes with the new apiary).`)) break;
+      if (!confirm(`Sell the apiary for +${g} royal favour?\n\nPrices ×${(1 + f0 * 0.1).toFixed(1)} → ×${(1 + (f0 + g) * 0.1).toFixed(1)}, flowers ×${(1 + f0 * 0.05).toFixed(2)} → ×${(1 + (f0 + g) * 0.05).toFixed(2)}, for good.\n\nYou give up: ${lose}. You start again with one hive in the Home Meadow and replay the goals.\nYou keep: royal favour, achievements, records and heritage breeds (a queen of your strongest one comes with the new apiary).`)) break;
       const old = s;
       s = S.sellApiary(s);
       ui.meadow = 'home'; ui.sel = null; ui.tab = 'hives'; ui.earnHist = [];
@@ -439,7 +439,7 @@ function shopTab() {
 function yardTab() {
   const yard = S.lvl(s, 'yard');
   let h = yard ? '<p class="hint">Raise one queen at a time, then give her to a hive. A replaced queen comes back to the yard.</p>'
-    : '<p class="hint">Your heritage queens arrived with the new apiary: give each one to a hive. Buy the <b>Queen-rearing yard</b> in the shop to raise more.</p>';
+    : '<p class="hint">Your heritage queen arrived with the new apiary: give her to a hive. Buy the <b>Queen-rearing yard</b> in the shop to raise more.</p>';
   if (s.yard.rearing) {
     const r = s.yard.rearing;
     h += `<div class="bar"><i style="width:${(100 * (1 - r.left / r.total)).toFixed(0)}%"></i><span>Raising a ${STRAINS[r.strain].name.toLowerCase()}: ${Math.ceil(r.left)}s left</span></div>`;
@@ -458,7 +458,7 @@ function yardTab() {
     });
   }
   if (yard) for (const [id, Q] of Object.entries(STRAINS)) if (!Q.heritage) h += row(id, Q);
-  h += '<h3>Heritage breeds</h3><p class="small muted">Unlocked across runs and kept for good. Each new apiary starts with one queen of every unlocked breed.</p>';
+  h += '<h3>Heritage breeds</h3><p class="small muted">Unlocked across runs and kept for good. Each new apiary starts with a free queen of your strongest unlocked breed.</p>';
   for (const [id, Q] of Object.entries(STRAINS)) if (Q.heritage) h += row(id, Q);
   return h;
 }
@@ -472,7 +472,7 @@ function goalsTab() {
   let h = '';
   if (s.goal >= GOALS.length) {
     const g = S.favourGain(s);
-    const next = Math.ceil((g + 1) ** 2 * 2.5e7);
+    const next = Math.ceil(S.nextFavourAt(s));
     h += `<div class="card order ready"><div class="row"><div><b>👑 Sell the apiary</b><div class="small muted">Start again with one hive and keep <b>+${g} royal favour</b> for good: prices ×${(1 + (s.favour || 0) * 0.1).toFixed(1)} → ×${(1 + ((s.favour || 0) + g) * 0.1).toFixed(1)}. Meadows, hives, upgrades, money and warrant stars stay behind. The next point needs ${coins(next)} earned this run; stars and the Royal Garden only pay if you stay a while.</div></div><div class="sp"></div>${btn('prestige', `Sell for +${g} 👑`, { cls: 'gold', dis: !g })}</div></div>`;
   }
   h += '<h3>Goals</h3><ol class="goals">';

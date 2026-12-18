@@ -282,10 +282,11 @@ test('heritage breeds unlock across runs and wait in the next apiary', async () 
   S.buyUpgrade(s, 'yard');
   assert.equal(S.rearQueen(s, 'black'), false, 'locked before any sale');
   s.goal = GOALS.length;
-  s.stats.earned = 121 * FAVOUR.per; // +11 favour
+  s.favour = 9;
+  s.stats.earned = 4 * FAVOUR.per; // +2 favour, 11 in all
   s = S.sellApiary(s, 0);
   assert.deepEqual(Object.keys(s.breeds).sort(), ['black', 'ligurian']);
-  assert.deepEqual([...s.yard.queens].sort(), ['black', 'ligurian']);
+  assert.deepEqual(s.yard.queens, ['ligurian'], 'only the strongest unlocked breed comes free');
   // queens can be installed before the yard is bought
   assert.ok(S.installQueen(s, 0, s.hives[0].id));
   const h = s.hives[0];
@@ -299,4 +300,24 @@ test('heritage breeds unlock across runs and wait in the next apiary', async () 
   assert.ok(Math.abs(s.stock.wax / w0 - STRAINS.waxer.wax) < 1e-9);
   const back = S.migrate(JSON.parse(JSON.stringify(s)));
   assert.ok(back.breeds.black && back.breeds.waxer);
+});
+
+test('past 100 favour the warrant target grows linearly', () => {
+  const s = S.newGame(21, 0);
+  s.favour = 100; const a = S.warrantNeed(s);
+  s.favour = 210; const b = S.warrantNeed(s);
+  assert.ok(Math.abs(b / a - 2) < 1e-9); // (1+21)/(1+10) = 2
+  s.favour = 99.999; assert.ok(Math.abs(S.warrantNeed(s) / a - 1) < 1e-4, 'continuous at the threshold');
+});
+
+test('favour for lingering past 3x the warrant grows slowly and continuously', () => {
+  const s = S.newGame(22, 0);
+  s.favour = 20;
+  const cap = 3 * S.warrantNeed(s);
+  assert.ok(Math.abs(S.favourFor(s, cap * 0.9999) - S.favourFor(s, cap)) < 0.01);
+  const a = S.favourFor(s, cap);
+  assert.ok(S.favourFor(s, cap * 16) / a < 2.01, 'sixteen times the coins gives only twice the favour');
+  s.goal = 99; s.stats.earned = cap * 3;
+  const next = S.nextFavourAt(s);
+  assert.ok(next > s.stats.earned && Math.floor(S.favourFor(s, next * 1.0001)) === S.favourGain(s) + 1);
 });

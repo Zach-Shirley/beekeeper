@@ -75,7 +75,13 @@ export function seasonOf(t) {
 export const lvl = (s, id) => s.up[id] || 0;
 /** Warrant stars, earned after the last goal for each further 10× in coins earned. */
 /** Coins to earn for the royal warrant: 250M on a first run, rising with favour so later runs don't collapse. */
-export const warrantNeed = (s) => FAVOUR.warrant * (1 + (s.favour || 0) / 10) ** FAVOUR.warrantExp;
+export function warrantNeed(s) {
+  const f = s.favour || 0;
+  const k = (x) => 1 + x / 10;
+  if (f <= FAVOUR.softAt) return FAVOUR.warrant * k(f) ** FAVOUR.warrantExp;
+  // soft cap: past softAt favour the target grows in step with favour, not faster
+  return FAVOUR.warrant * k(FAVOUR.softAt) ** FAVOUR.warrantExp * (k(f) / k(FAVOUR.softAt));
+}
 const starBase = (s) => STARS.first * (warrantNeed(s) / FAVOUR.warrant);
 export function stars(s) {
   if (s.goal < GOALS.length || s.stats.earned < starBase(s)) return 0;
@@ -85,6 +91,15 @@ export const nextStarAt = (s) => starBase(s) * STARS.step ** stars(s);
 export const favourPrice = (s) => 1 + FAVOUR.price * (s.favour || 0);
 export const favourForage = (s) => 1 + FAVOUR.forage * (s.favour || 0);
 export const signMult = (s) => 1.15 ** lvl(s, 'sign') * STARS.bonus ** stars(s) * favourPrice(s);
+
+/** Free queens for a new run: the strongest unlocked heritage breed (data order is weakest to strongest). */
+export function starterQueens(s) {
+  const got = Object.keys(STRAINS).filter((id) => STRAINS[id].heritage && (s.breeds || {})[id]);
+  if (globalThis.process?.env?.STARTER === 'all') return got;
+  const best = got.sort((a, b) => queenPower(b) - queenPower(a))[0];
+  return best ? [best] : [];
+}
+export const queenPower = (q) => (STRAINS[q].forage || 1) * (STRAINS[q].cap || 1) * (STRAINS[q].wax || 1) ** 0.2 * (1 / (STRAINS[q].winter || 1)) ** 0.3;
 
 /** Unlock any heritage breeds whose milestone is met; returns the new ones. */
 export function unlockBreeds(s) {
@@ -98,7 +113,20 @@ export const canRear = (s, strain) => !!STRAINS[strain] && (!STRAINS[strain].her
 /** Favour that selling the apiary would give now (only after the royal warrant). */
 export function favourGain(s) {
   if (s.goal < GOALS.length) return 0;
-  return Math.floor(Math.sqrt(s.stats.earned / FAVOUR.per));
+  return Math.floor(favourFor(s, s.stats.earned) + 1e-9);
+}
+/** Favour for coins earned this run: sqrt(earned / per), but past overflowAt× the warrant target extra coins count far less (^overflowExp), so lingering after the warrant pays less. */
+export function favourFor(s, earned) {
+  const cap = FAVOUR.overflowAt * warrantNeed(s);
+  if (earned <= cap) return Math.sqrt(earned / FAVOUR.per);
+  return Math.sqrt(cap / FAVOUR.per) * (earned / cap) ** FAVOUR.overflowExp;
+}
+/** Coins this run needs to earn for the next point of favour. */
+export function nextFavourAt(s) {
+  const want = favourGain(s) + 1;
+  const cap = FAVOUR.overflowAt * warrantNeed(s);
+  const atCap = Math.sqrt(cap / FAVOUR.per);
+  return want <= atCap ? want * want * FAVOUR.per : cap * (want / atCap) ** (1 / FAVOUR.overflowExp);
 }
 
 /** Sell the apiary: a new run that keeps favour, achievements and lifetime records. */
@@ -113,8 +141,8 @@ export function sellApiary(s, now = Date.now()) {
   n.starsSeen = 0;
   n.breeds = { ...(s.breeds || {}) };
   unlockBreeds(n);
-  // Every unlocked heritage breed sends one queen to the new apiary's yard.
-  n.yard.queens = Object.keys(n.breeds);
+  // The best unlocked heritage breed sends a queen to the new apiary's yard (STARTER='all' gives one of each).
+  n.yard.queens = starterQueens(n);
   return n;
 }
 /** Can flower f grow in meadow m? The Royal Garden takes every flower. */

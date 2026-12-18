@@ -8,6 +8,7 @@ import * as S from '../src/sim.js';
 import { FAVOUR, FLOWERS, GOALS, MEADOWS, MEADOW_IDS, LINES, PRODUCTS, STRAINS, UPGRADES } from '../src/data.js';
 
 if (process.env.WEXP) FAVOUR.warrantExp = +process.env.WEXP;
+if (process.env.OEXP) FAVOUR.overflowExp = +process.env.OEXP;
 const seeds = +(process.argv[2] || 5);
 const hours = +(process.argv[3] || 4);
 const style = process.argv[4] || 'active';

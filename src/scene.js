@@ -1,5 +1,5 @@
 // The meadow scene: a canvas with sky, hills, hives, flower patches and flying bees.
-import { FLOWERS, MEADOWS } from './data.js';
+import { FLOWERS, MEADOWS, STRAINS } from './data.js';
 import * as S from './sim.js';
 
 export let W = 800;
@@ -89,7 +89,7 @@ function drawHive(g, h, x, y, full, sel, tsec) {
   g.fillStyle = frac > 0.95 ? '#f0a020' : '#f5c242';
   g.fillRect(x + bw / 2 + 4, baseY - 4 - 40 * frac, 6, 40 * frac);
   if (h.queen) {
-    g.fillStyle = h.queen === 'royal' || h.queen === 'crown' ? '#8a4fd1' : ['black', 'ligurian', 'waxer', 'calm'].includes(h.queen) ? '#2f8f83' : '#d4a017';
+    g.fillStyle = h.queen === 'royal' || h.queen === 'crown' ? '#8a4fd1' : STRAINS[h.queen].heritage ? '#2f8f83' : '#d4a017';
     crown(g, x, top - 22);
   }
   if (h.mites) badge(g, x - bw / 2 - 2, top + 6, '#c0392b', '!');
@@ -117,6 +117,12 @@ function drawHive(g, h, x, y, full, sel, tsec) {
   g.font = 'bold 13px system-ui, sans-serif';
   g.textAlign = 'center';
   g.fillText(`${h.id}`, x, baseY + 28);
+  if (h.queen) {
+    // breed label under the number
+    g.font = '600 10px system-ui, sans-serif';
+    g.fillStyle = STRAINS[h.queen].heritage ? '#2f6f66' : 'rgba(90,60,20,.8)';
+    g.fillText(STRAINS[h.queen].label, x, baseY + 40);
+  }
   return top;
 }
 
@@ -428,7 +434,7 @@ export function draw(g, s, m, ui, now) {
       b.y = b.ty + Math.cos(tsec * 6 + b.phase) * 1.5;
       if (b.t <= 0) { b.state = 'back'; b.load = 1; }
     }
-    bee(g, b.x, b.y, tsec + b.phase, 1, b.load);
+    bee(g, b.x, b.y, tsec + b.phase, 1, b.load, tintOf(s, b.hive));
   }
 
   // weather
@@ -704,14 +710,19 @@ function trees(g, m, season, C) {
   }
 }
 
-function bee(g, x, y, t, scale = 1, load = 0) {
+const tintOf = (s, id) => {
+  const h = s.hives.find((x) => x.id === id);
+  return h && h.queen && STRAINS[h.queen].heritage ? STRAINS[h.queen].tint : '#f2b616';
+};
+
+function bee(g, x, y, t, scale = 1, load = 0, tint = '#f2b616') {
   const flap = Math.sin(t * 40) > 0;
   g.fillStyle = 'rgba(255,255,255,.75)';
   g.beginPath();
   g.ellipse(x - 1, y - 3 * scale, 2.6 * scale, (flap ? 3.4 : 1.6) * scale, -0.4, 0, Math.PI * 2);
   g.ellipse(x + 2, y - 3 * scale, 2.6 * scale, (flap ? 3.4 : 1.6) * scale, 0.4, 0, Math.PI * 2);
   g.fill();
-  g.fillStyle = '#f2b616';
+  g.fillStyle = tint;
   g.beginPath();
   g.ellipse(x, y, 4 * scale, 2.8 * scale, 0, 0, Math.PI * 2);
   g.fill();
