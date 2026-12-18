@@ -156,7 +156,7 @@ export const UPGRADES = {
   traps: { name: 'Wasp traps', blurb: 'Wasps no longer rob your hives.', cost: 2500, max: 1, cat: 'hives' },
   soil: { name: 'Rich soil', blurb: 'Every flower patch gives 25% more nectar a level.', cost: 500, growth: 3.4, max: 12, cat: 'meadow' },
   vane: { name: 'Weather vane', blurb: 'Rain stops foraging for half as long.', cost: 1800, max: 1, cat: 'meadow' },
-  yard: { name: 'Queen-rearing yard', blurb: 'Raise new queens with special traits for your hives. Your first one is free.', cost: 3500, max: 1, cat: 'hives' },
+  yard: { name: 'Queen-rearing yard', blurb: 'Raise new queens with special traits for your hives. Your first one is free.', cost: 1500, max: 1, cat: 'hives' },
   lantern: { name: 'Night lantern', blurb: 'Offline progress counts up to 16 hours instead of 8.', cost: 150000, max: 1, cat: 'meadow' },
 };
 

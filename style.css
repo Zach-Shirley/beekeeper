@@ -113,6 +113,7 @@ main { display: flex; flex-direction: column; }
   .seasonbox { min-width: 96px; font-size: 12px; }
   #money { font-size: 16px; }
 }
+.card.goalpick { border: 2px solid var(--honey-d); background: #fff6dc; }
 .card.order { border-left: 4px solid #c9a56b; }
 .card.order.ready { border-left-color: var(--green); background: #f4faea; }
 .card.order.royal { border-left-color: #a06ad6; background: #faf4ff; }

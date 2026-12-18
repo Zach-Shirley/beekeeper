@@ -442,7 +442,8 @@ function shopTab() {
       const l = S.lvl(s, id);
       const done = l >= u.max;
       const c = S.upgradeCost(id, l);
-      h += `<div class="row card ${done ? 'done' : ''}"><div><b>${u.name}</b>${u.max > 1 ? ` <span class="muted small">${l}/${u.max}</span>` : ''}<div class="small muted">${u.blurb}</div></div><div class="sp"></div>
+      const forGoal = !done && id === 'yard' && S.currentGoal(s)?.id === 'g8';
+      h += `<div class="row card ${done ? 'done' : ''}${forGoal ? ' goalpick' : ''}"><div><b>${u.name}</b>${forGoal ? ' <span class="tag q">🎯 for your goal</span>' : ''}${u.max > 1 ? ` <span class="muted small">${l}/${u.max}</span>` : ''}<div class="small muted">${u.blurb}</div></div><div class="sp"></div>
         ${done ? '<span class="muted small">Owned</span>' : btn('upgrade', cost(c), { a: id, dis: s.money < c })}</div>`;
     }
   }
@@ -479,12 +480,13 @@ function yardTab() {
 
 /** Goal hints that follow what you already have: the next step, and how long a purchase takes at your rate. */
 function goalHint(gl) {
-  const wait = (c) => { const r = ui.rate || 0; const left = c - s.money; return left <= 0 ? 'you can afford it now' : r > 1 ? `about ${dur((left / r) * 60)} at your rate` : null; };
+  const wait = (c) => { const r = ui.rate || 0; const left = c - s.money; return left <= 0 ? 'you can afford it now' : r > 1 ? `about ${dur((left / r) * 60)} at your rate${left / r > 30 ? '. To earn faster: replant with pricier flowers, bottle jars, add supers' : ''}` : null; };
   if (gl.id === 'g5' && S.lvl(s, 'labels')) return 'Stall tab: tap 🍯 Jars under any honey';
   if (gl.id === 'g8') {
-    if (!S.lvl(s, 'yard')) return `Queen-rearing yard in the Shop, ${coins(UPGRADES.yard.cost)}${wait(UPGRADES.yard.cost) ? `, ${wait(UPGRADES.yard.cost)}` : ''}; then the first queen is free`;
+    if (!S.lvl(s, 'yard')) return `save up: Queen-rearing yard in the Shop, ${coins(Math.min(s.money, UPGRADES.yard.cost))} of ${coins(UPGRADES.yard.cost)}${wait(UPGRADES.yard.cost) ? `, ${wait(UPGRADES.yard.cost)}` : ''}; then the first queen is free`;
     return s.yard.rearing ? 'your queen is being raised in the Queens tab' : s.yard.queens.length ? 'Queens tab: give her to a hive' : 'Queens tab: raise a queen, the first is free';
   }
+  if (gl.id === 'g9' && !s.meadows.hill) return `save up: Meadow tab, ${coins(Math.min(s.money, MEADOWS.hill.cost))} of ${coins(MEADOWS.hill.cost)}${wait(MEADOWS.hill.cost) ? `, ${wait(MEADOWS.hill.cost)}` : ''}`;
   return s.runs ? null : gl.hint;
 }
 
