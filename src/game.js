@@ -250,7 +250,7 @@ function updateTop() {
   $('#muteBtn').textContent = muted ? '🔇' : '🔊';
   $('#muteBtn').setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
   const goal = S.currentGoal(s);
-  $('#goal').innerHTML = goal ? `<span>${s.favour ? `👑${s.favour} · ` : ''}Goal ${s.goal + 1}/${GOALS.length}</span> ${esc(goal.text)}${goal.hint && !s.runs ? ` <i>(${esc(goal.hint)})</i>` : ''}` : `<span>Royal warrant${S.stars(s) ? ` ${'★'.repeat(Math.min(S.stars(s), 5))}${S.stars(s) > 5 ? `×${S.stars(s)}` : ''}` : ''}</span> Next star at ${coins(S.nextStarAt(s))} earned (+10% on every price each)${s.meadows.royal ? '' : '. The Royal Garden is open to you'}. Or sell the apiary for +${S.favourGain(s)} 👑 favour (Goals tab).`;
+  $('#goal').innerHTML = goal ? `<span>${s.favour ? `👑${s.favour} · ` : ''}Goal ${s.goal + 1}/${GOALS.length}</span> ${esc(goalText(goal))}${goal.hint && !s.runs ? ` <i>(${esc(goal.hint)})</i>` : ''}` : `<span>Royal warrant${S.stars(s) ? ` ${'★'.repeat(Math.min(S.stars(s), 5))}${S.stars(s) > 5 ? `×${S.stars(s)}` : ''}` : ''}</span> Next star at ${coins(S.nextStarAt(s))} earned (+10% on every price each)${s.meadows.royal ? '' : '. The Royal Garden is open to you'}. Or sell the apiary for +${S.favourGain(s)} 👑 favour (Goals tab).`;
   const w = S.weatherNow(s);
   $('#weather').textContent = w.rain ? '🌧' : w.heat ? '☀️' : w.frost ? '🥶' : '';
   // meadow switcher
@@ -455,6 +455,11 @@ function yardTab() {
   return h;
 }
 
+/** The warrant goal names its real target, which rises with royal favour. */
+function goalText(gl) {
+  return gl.id === 'g20' && s.favour ? `Earn ${fmt(S.warrantNeed(s))} coins: a royal warrant (it rises with favour)` : gl.text;
+}
+
 function goalsTab() {
   let h = '';
   if (s.goal >= GOALS.length) {
@@ -463,7 +468,7 @@ function goalsTab() {
     h += `<div class="card order ready"><div class="row"><div><b>👑 Sell the apiary</b><div class="small muted">Start again with one hive and keep <b>+${g} royal favour</b> for good: prices ×${(1 + (s.favour || 0) * 0.1).toFixed(1)} → ×${(1 + ((s.favour || 0) + g) * 0.1).toFixed(1)}. Meadows, hives, upgrades, money and warrant stars stay behind. The next point needs ${coins(next)} earned this run; stars and the Royal Garden only pay if you stay a while.</div></div><div class="sp"></div>${btn('prestige', `Sell for +${g} 👑`, { cls: 'gold', dis: !g })}</div></div>`;
   }
   h += '<h3>Goals</h3><ol class="goals">';
-  GOALS.forEach((gl, i) => { h += `<li class="${i < s.goal ? 'done' : i === s.goal ? 'now' : ''}">${i < s.goal ? '✔ ' : ''}${esc(gl.text)}</li>`; });
+  GOALS.forEach((gl, i) => { h += `<li class="${i < s.goal ? 'done' : i === s.goal ? 'now' : ''}">${i < s.goal ? '✔ ' : ''}${esc(goalText(gl))}</li>`; });
   h += `</ol><h3>Achievements ${Object.keys(s.ach).length}/${ACHIEVEMENTS.length}</h3><div class="achs">`;
   for (const a of ACHIEVEMENTS) h += `<div class="ach ${s.ach[a.id] != null ? 'got' : ''}"><b>${s.ach[a.id] != null ? '🏆' : '🔒'} ${a.name}</b><span>${a.blurb}</span></div>`;
   const st = s.stats;

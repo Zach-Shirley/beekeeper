@@ -73,11 +73,14 @@ export function seasonOf(t) {
 
 export const lvl = (s, id) => s.up[id] || 0;
 /** Warrant stars, earned after the last goal for each further 10× in coins earned. */
+/** Coins to earn for the royal warrant: 250M on a first run, rising with favour so later runs don't collapse. */
+export const warrantNeed = (s) => FAVOUR.warrant * (1 + (s.favour || 0) / 10) ** FAVOUR.warrantExp;
+const starBase = (s) => STARS.first * (warrantNeed(s) / FAVOUR.warrant);
 export function stars(s) {
-  if (s.goal < GOALS.length || s.stats.earned < STARS.first) return 0;
-  return 1 + Math.floor(Math.log10(s.stats.earned / STARS.first) / Math.log10(STARS.step) + 1e-9);
+  if (s.goal < GOALS.length || s.stats.earned < starBase(s)) return 0;
+  return 1 + Math.floor(Math.log10(s.stats.earned / starBase(s)) / Math.log10(STARS.step) + 1e-9);
 }
-export const nextStarAt = (s) => STARS.first * STARS.step ** stars(s);
+export const nextStarAt = (s) => starBase(s) * STARS.step ** stars(s);
 export const favourPrice = (s) => 1 + FAVOUR.price * (s.favour || 0);
 export const favourForage = (s) => 1 + FAVOUR.forage * (s.favour || 0);
 export const signMult = (s) => 1.15 ** lvl(s, 'sign') * STARS.bonus ** stars(s) * favourPrice(s);
@@ -784,7 +787,7 @@ export function goalStats(s) {
     harvested: s.stats.harvested, patches: Object.values(s.meadows).reduce((a, m) => a + m.plots.filter(Boolean).length, 0),
     hives: s.hives.length, earned: s.stats.earned, jars: s.stats.jars, winters: s.stats.goodWinters || 0,
     queens: s.stats.queens, meadows: Object.keys(s.meadows).length, kinds: Object.keys(s.stats.kinds),
-    mead: s.stats.mead, bees: totalBees(s), orders: s.stats.orders || 0,
+    mead: s.stats.mead, bees: totalBees(s), orders: s.stats.orders || 0, warrantNeed: warrantNeed(s),
   };
 }
 

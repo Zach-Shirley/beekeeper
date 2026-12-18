@@ -51,7 +51,9 @@ Later runs, measured the same way (active bot, 3 seeds):
 | 12 | 1h26 |
 | 25 | 1h02 |
 
-With `CHAIN=1` the bot decides for itself, selling once its favour per hour of the run starts to fall (in practice 5–10 minutes after each warrant, for about +3). Over 14 hours (3 seeds) it sold 7 times: runs of 3h26, 2h31, 2h03, 1h41, 1h30, 1h18 and 1h10, ending with 21–24 favour.
+The warrant target rises with favour: 250M × (1 + favour/10)^1.5 coins (about 900M at 10 favour, 2.8B at 40), and warrant stars start at 10× that target. This soft cap keeps late runs from collapsing.
+
+With `CHAIN=1` the bot decides for itself, selling once its favour per hour of the run starts to fall (in practice soon after each warrant). Over 30 hours (3 seeds) it sold 8–10 times. Runs went 3h26, 2h42, 2h12, 1h52, 1h39, then held at about 1h22–1h41, ending with 56–82 favour. With the old fixed 250M warrant, runs kept shrinking (down to 49 minutes by favour 40+). A steeper exponent of 2 made late runs grow back to 3–4h42, too grindy.
 
 ## Development
 

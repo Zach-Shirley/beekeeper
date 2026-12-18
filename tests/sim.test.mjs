@@ -264,3 +264,13 @@ test('achievements earned at time 0 of a new run fire once; best run is the warr
   const again = S.checkAchievements(n).filter((x) => x.kind === 'ach');
   assert.equal(again.length, 0);
 });
+
+test('the warrant target rises with favour, and stars scale with it', () => {
+  const s = S.newGame(19, 0);
+  assert.equal(S.warrantNeed(s), 2.5e8);
+  s.favour = 10;
+  assert.ok(S.warrantNeed(s) > 2.5e8 * 2);
+  const g = S.goalStats(s);
+  assert.equal(g.warrantNeed, S.warrantNeed(s));
+  assert.ok(S.nextStarAt(s) >= S.warrantNeed(s) * 10 - 1);
+});

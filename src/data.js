@@ -101,7 +101,7 @@ export const WAX_PRICE = 5;
 export const STARS = { first: 2.5e9, step: 10, bonus: 1.1 };
 
 /** Selling the apiary after the warrant: favour = floor(sqrt(coins earned this run / per)). Each point adds price% to every price and forage% to every flower, for good. */
-export const FAVOUR = { per: 2.5e7, price: 0.1, forage: 0.05 };
+export const FAVOUR = { per: 2.5e7, price: 0.1, forage: 0.05, warrant: 2.5e8, warrantExp: 1.5 };
 
 /** Customer orders at the stall. */
 export const ORDERS = { first: 45, gapMin: 50, gapMax: 110, max: 3, lifeMin: 150, lifeMax: 260 };
@@ -206,5 +206,5 @@ export const GOALS = [
   { id: 'g16', text: 'Have 500,000 bees', test: (g) => g.bees >= 5e5 },
   { id: 'g18', text: 'Harvest every kind of honey', test: (g) => g.kinds.length >= FLOWER_IDS.length },
   { id: 'g19', text: 'Keep 26 hives', test: (g) => g.hives >= 26 },
-  { id: 'g20', text: 'Earn 250,000,000 coins: a royal warrant', test: (g) => g.earned >= 2.5e8 },
+  { id: 'g20', text: 'Earn 250,000,000 coins: a royal warrant', test: (g) => g.earned >= g.warrantNeed },
 ];

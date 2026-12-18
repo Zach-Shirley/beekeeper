@@ -5,8 +5,9 @@
 // harvests, sells, sows the best flower for each empty plot, buys hives, supers and upgrades
 // when it can afford them, raises queens and opens meadows. It prints when each goal was reached.
 import * as S from '../src/sim.js';
-import { FLOWERS, GOALS, MEADOWS, MEADOW_IDS, LINES, PRODUCTS, STRAINS, UPGRADES } from '../src/data.js';
+import { FAVOUR, FLOWERS, GOALS, MEADOWS, MEADOW_IDS, LINES, PRODUCTS, STRAINS, UPGRADES } from '../src/data.js';
 
+if (process.env.WEXP) FAVOUR.warrantExp = +process.env.WEXP;
 const seeds = +(process.argv[2] || 5);
 const hours = +(process.argv[3] || 4);
 const style = process.argv[4] || 'active';
@@ -152,6 +153,7 @@ if (process.env.CHAIN) {
   for (const r of results) {
     console.log(`seed ${r.seed} sales:`);
     for (const x of r.sales) console.log(`  sold at ${fmt(x.at)} total · run ${fmt(x.run)} (warrant at ${fmt(x.warrant)}) · +${x.gain} → ${x.favour} favour`);
+    console.log(`  ${r.sales.length} sales; mean run ${fmt(r.sales.reduce((a, x) => a + x.run, 0) / Math.max(1, r.sales.length))}; shortest after the first 3: ${fmt(Math.min(...r.sales.slice(3).map((x) => x.run)))}`);
     console.log(`  then: goal ${r.goal}/${GOALS.length}, favour ${r.sales.at(-1)?.favour ?? 0}`);
   }
 }
