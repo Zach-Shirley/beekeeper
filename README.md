@@ -16,10 +16,10 @@ A calm idle game for phone and desktop. Bees fly from your hives to the flowers 
 - **Seasons.** One year is 10 minutes: spring growth, a busy summer, an autumn harvest, then winter. In winter the bees live on stored honey. Harvests from autumn onward leave a reserve in each hive (adjustable), and you can feed sugar syrup to a hive that is short. A hive that runs out shrinks.
 - **Light events.** Rain keeps the bees home for a while, a summer warm spell boosts nectar, mites slowly shrink a hive until treated, wasps rob a hive, and a crowded hive may swarm: tap the swarm to catch it in a new hive.
 - **Queens.** The queen-rearing yard raises golden (forage more), dark (hardy in winter), gentle (bigger colonies) and royal queens.
-- **Meadows.** Heather Hill (wild thyme, heather, winter heath), the Old Orchard (apple and orange blossom) and River Meadow (linden and meadowsweet).
+- **Meadows.** Heather Hill (wild thyme, heather, winter heath), the Old Orchard (apple and orange blossom) and River Meadow (linden and meadowsweet), each with its own scenery.
 - **Shop.** Upgrades for hives, meadows and the market, including an extractor and a stall keeper that work while you are away.
 - **Away time.** Progress continues while you are away, capped at 8 hours (16 with the night lantern). The game shows what happened when you return.
-- 20 goals and 27 achievements. Saves in your browser.
+- 23 goals and 27 achievements. Saves in your browser.
 - Keys: Space pauses, M mutes, H harvests all, S sells everything.
 
 ## Balance
@@ -33,8 +33,9 @@ A calm idle game for phone and desktop. Bees fly from your hives to the flowers 
 | Raise and install a queen | 35 min | 46 min |
 | Open Heather Hill | 50 min | 1h04 |
 | Earn 1,000,000 coins, Old Orchard | 1h46 | 2h01 |
-| Open River Meadow | 3h44 | 4h12 |
-| All 12 honeys, 26 hives, 100M coins (last goal) | 4h33 | 5h03 |
+| Earn 10,000,000 coins | 2h03 | 2h22 |
+| Open River Meadow | 3h00 | 3h20 |
+| All 12 honeys, 26 hives, 100M coins (last goal) | 4h12 | 4h35 |
 
 ## Development
 

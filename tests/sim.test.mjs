@@ -89,9 +89,9 @@ test('old or partial saves load', () => {
   assert.equal(S.migrate({ junk: 1 }), null);
 });
 
-test('content counts: 12 flowers, 20 goals, at least 15 achievements', () => {
+test('content counts: 12 flowers, 20+ goals, at least 15 achievements', () => {
   assert.equal(Object.keys(FLOWERS).length, 12);
-  assert.equal(GOALS.length, 20);
+  assert.ok(GOALS.length >= 20);
   assert.ok(ACHIEVEMENTS.length >= 15);
 });
 

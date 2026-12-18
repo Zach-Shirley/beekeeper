@@ -84,7 +84,7 @@ function startNew() {
   ui.tab = 'hives';
   $('#title').classList.add('hidden');
   save();
-  toast('Your first hive is buzzing. When the gauge fills, <b>tap the hive</b> to harvest.');
+  toast('Your bees are out foraging. <b>Tap the hive</b> to take its honey, then sell it at the Stall.');
   ui.dirty = true;
 }
 

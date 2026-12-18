@@ -632,7 +632,7 @@ export function goalStats(s) {
     harvested: s.stats.harvested, patches: Object.values(s.meadows).reduce((a, m) => a + m.plots.filter(Boolean).length, 0),
     hives: s.hives.length, earned: s.stats.earned, jars: s.stats.jars, winters: s.stats.goodWinters || 0,
     queens: s.stats.queens, meadows: Object.keys(s.meadows).length, kinds: Object.keys(s.stats.kinds),
-    mead: s.stats.mead, bees: totalBees(s),
+    mead: s.stats.mead, bees: totalBees(s), orders: s.stats.orders || 0,
   };
 }
 

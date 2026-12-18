@@ -95,6 +95,12 @@ function drawHive(g, h, x, y, full, sel, tsec) {
   if (h.mites) badge(g, x - bw / 2 - 2, top + 6, '#c0392b', '!');
   if (h.starving) badge(g, x - bw / 2 - 2, top + 22, '#2c7bb6', '❄');
   if (full) {
+    // honey drips from a full hive
+    const d = (tsec * 0.8) % 1;
+    g.fillStyle = '#f0a020';
+    g.beginPath();
+    g.ellipse(x - bw / 2 + 6, baseY - 6 + d * 16, 2.2, 3 + d * 1.5, 0, 0, Math.PI * 2);
+    g.fill();
     const p = 0.5 + 0.5 * Math.sin(tsec * 4);
     g.strokeStyle = `rgba(255,190,40,${0.4 + 0.5 * p})`;
     g.lineWidth = 3;
@@ -324,6 +330,8 @@ export function draw(g, s, m, ui, now) {
   g.lineTo(0, 280);
   g.fill();
   if (m === 'orchard' || m === 'hill') trees(g, m, season, C);
+  if (m === 'home') cottage(g, season, tsec);
+  if (m === 'river') willows(g, season);
   // field
   g.restore();
   g.fillStyle = C.grass;
@@ -456,6 +464,76 @@ export function draw(g, s, m, ui, now) {
     g.globalAlpha = 1;
   }
   return L;
+}
+
+/** The keeper's cottage with a little honey stall, on the home hills. */
+function cottage(g, season, tsec) {
+  const x = 610;
+  const y = 214;
+  g.fillStyle = season === 'winter' ? '#f2f4f6' : '#f3e6cc';
+  g.fillRect(x, y, 70, 40);
+  g.fillStyle = season === 'winter' ? '#e9eef2' : '#9c4a35';
+  g.beginPath();
+  g.moveTo(x - 8, y);
+  g.lineTo(x + 35, y - 28);
+  g.lineTo(x + 78, y);
+  g.fill();
+  g.fillStyle = '#6b4a30';
+  g.fillRect(x + 30, y + 18, 12, 22);
+  g.fillStyle = '#bfe0ef';
+  g.fillRect(x + 8, y + 12, 14, 11);
+  g.fillRect(x + 50, y + 12, 14, 11);
+  g.fillStyle = '#8a6a50';
+  g.fillRect(x + 52, y - 26, 7, 14);
+  // chimney smoke
+  g.fillStyle = 'rgba(255,255,255,.6)';
+  for (let k = 0; k < 3; k++) {
+    const a = (tsec * 0.4 + k / 3) % 1;
+    g.beginPath();
+    g.arc(x + 56 + a * 14, y - 30 - a * 26, 3 + a * 5, 0, Math.PI * 2);
+    g.fill();
+  }
+  // stall with striped awning and jars
+  const sx = x - 70;
+  const sy = y + 14;
+  g.fillStyle = '#8a6a50';
+  g.fillRect(sx, sy + 8, 3, 20);
+  g.fillRect(sx + 41, sy + 8, 3, 20);
+  for (let k = 0; k < 5; k++) {
+    g.fillStyle = k % 2 ? '#fff4dc' : '#d9573e';
+    g.fillRect(sx - 2 + k * 9.6, sy, 9.6, 9);
+  }
+  g.fillStyle = '#a87a4f';
+  g.fillRect(sx - 2, sy + 20, 48, 6);
+  g.fillStyle = '#f0a92a';
+  for (let k = 0; k < 4; k++) g.fillRect(sx + 3 + k * 10, sy + 13, 6, 7);
+  // fence
+  g.strokeStyle = season === 'winter' ? '#c9b8a6' : '#a3825f';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(470, 262);
+  g.lineTo(800, 252);
+  g.moveTo(470, 256);
+  g.lineTo(800, 246);
+  for (let k = 0; k < 12; k++) { g.moveTo(476 + k * 28, 266 - k * 0.9); g.lineTo(476 + k * 28, 248 - k * 0.9); }
+  g.stroke();
+}
+
+function willows(g, season) {
+  for (let i = 0; i < 4; i++) {
+    const x = 80 + i * 210;
+    const y = 232 + (i % 2) * 8;
+    g.fillStyle = '#6b4a30';
+    g.fillRect(x - 3, y - 10, 6, 26);
+    g.strokeStyle = season === 'winter' ? '#d8dee2' : season === 'autumn' ? '#c9a24a' : '#7fae5a';
+    g.lineWidth = 2;
+    for (let k = -6; k <= 6; k++) {
+      g.beginPath();
+      g.moveTo(x, y - 18);
+      g.quadraticCurveTo(x + k * 4, y - 26, x + k * 3.2, y + 8 - Math.abs(k));
+      g.stroke();
+    }
+  }
 }
 
 function cloud(g, x, y, k) {

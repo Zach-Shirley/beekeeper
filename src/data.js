@@ -39,7 +39,7 @@ export const MEADOWS = {
   home: { name: 'Home Meadow', plots: 6, maxPlots: 12, hives: 6, cost: 0, sky: '#bfe3f2', grass: '#9ccc6b', grassDark: '#7cb24f' },
   hill: { name: 'Heather Hill', plots: 8, maxPlots: 12, hives: 6, cost: 40000, sky: '#c9d8ea', grass: '#9fb87a', grassDark: '#7f9a5c' },
   orchard: { name: 'Old Orchard', plots: 8, maxPlots: 12, hives: 6, cost: 1500000, sky: '#d6e9f0', grass: '#a6cf7a', grassDark: '#83b058' },
-  river: { name: 'River Meadow', plots: 10, maxPlots: 14, hives: 8, cost: 20000000, sky: '#c4e4ee', grass: '#8fc98a', grassDark: '#6daa69' },
+  river: { name: 'River Meadow', plots: 10, maxPlots: 14, hives: 8, cost: 10000000, sky: '#c4e4ee', grass: '#8fc98a', grassDark: '#6daa69' },
 };
 export const MEADOW_IDS = Object.keys(MEADOWS);
 
@@ -160,8 +160,11 @@ export const GOALS = [
   { id: 'g13', text: 'Open the Old Orchard', test: (g) => g.meadows >= 3 },
   { id: 'g14', text: 'Brew 25 bottles of mead', test: (g) => g.mead >= 25 },
   { id: 'g15', text: 'Earn 1,000,000 coins', test: (g) => g.earned >= 1e6 },
-  { id: 'g16', text: 'Have 500,000 bees', test: (g) => g.bees >= 5e5 },
+  { id: 'g15b', text: 'Harvest orange blossom honey', hint: 'Old Orchard, blooms in spring', test: (g) => g.kinds.includes('orange') },
+  { id: 'g15c', text: 'Fill 25 customer orders', hint: 'Stall tab', test: (g) => g.orders >= 25 },
+  { id: 'g15d', text: 'Earn 10,000,000 coins', test: (g) => g.earned >= 1e7 },
   { id: 'g17', text: 'Open River Meadow', test: (g) => g.meadows >= 4 },
+  { id: 'g16', text: 'Have 500,000 bees', test: (g) => g.bees >= 5e5 },
   { id: 'g18', text: 'Harvest all 12 kinds of honey', test: (g) => g.kinds.length >= 12 },
   { id: 'g19', text: 'Keep 26 hives', test: (g) => g.hives >= 26 },
   { id: 'g20', text: 'Earn 100,000,000 coins: a royal warrant', test: (g) => g.earned >= 1e8 },
