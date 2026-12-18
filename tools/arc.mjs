@@ -1,0 +1,123 @@
+// Simulated player for the long arc. Usage: node tools/arc.mjs [seeds=5] [hours=4] [style=active|lazy]
+// The bot checks in every `tick` seconds of game time (one game second = one real second),
+// harvests, sells, sows the best flower for each empty plot, buys hives, supers and upgrades
+// when it can afford them, raises queens and opens meadows. It prints when each goal was reached.
+import * as S from '../src/sim.js';
+import { FLOWERS, GOALS, MEADOWS, MEADOW_IDS, STRAINS, UPGRADES } from '../src/data.js';
+
+const seeds = +(process.argv[2] || 5);
+const hours = +(process.argv[3] || 4);
+const style = process.argv[4] || 'active';
+const tick = style === 'lazy' ? 60 : 10; // how often the bot acts (s)
+
+// Pick the flower for plot i: the best value that keeps the meadow's bloom spread across seasons.
+function bestFlower(s, m, i) {
+  const plots = s.meadows[m].plots;
+  const count = {};
+  plots.forEach((p, j) => { if (p && j !== i) count[p.f] = (count[p.f] || 0) + 1; });
+  let best = null, bv = 0;
+  for (const [f, F] of Object.entries(FLOWERS)) {
+    if (!F.meadows.includes(m) || !S.flowerReady(s, f) || F.cost > s.money) continue;
+    // Diminishing value for repeats, so the bot plants a mix (as the variety bonus rewards).
+    const v = (F.rate * F.price * F.seasons.length) / (1 + 0.5 * (count[f] || 0));
+    if (v > bv) { bv = v; best = f; }
+  }
+  return best;
+}
+const plotValue = (s, m, i) => {
+  const p = s.meadows[m].plots[i];
+  if (!p) return 0;
+  const count = {};
+  s.meadows[m].plots.forEach((q, j) => { if (q && j !== i) count[q.f] = (count[q.f] || 0) + 1; });
+  const F = FLOWERS[p.f];
+  return (F.rate * F.price * F.seasons.length) / (1 + 0.5 * (count[p.f] || 0));
+};
+
+function act(s) {
+  S.harvestAll(s);
+  // Use the bench before selling.
+  const honeyKinds = Object.keys(s.stock.honey).sort((a, b) => FLOWERS[b].price - FLOWERS[a].price);
+  if (s.bench.length < 20) {
+    for (const f of honeyKinds) if (S.lvl(s, 'cellar')) S.craft(s, 'mead', f, Math.floor((s.stock.honey[f] || 0) / 3 * 0.5));
+    if (S.lvl(s, 'molds')) S.craft(s, 'candle', null, Math.floor(s.stock.wax / 0.25));
+    for (const f of honeyKinds) if (S.lvl(s, 'labels')) S.craft(s, 'jar', f, Math.min(10, Math.floor(s.stock.honey[f] || 0)));
+  }
+  S.sellAll(s);
+  if (s.swarm) S.catchSwarm(s);
+  for (const h of s.hives) if (h.mites) S.treatMites(s, h.id);
+
+  // Shopping, cheapest useful thing first, a few passes.
+  for (let pass = 0; pass < 30; pass++) {
+    const opts = [];
+    for (const m of Object.keys(s.meadows)) {
+      const M = s.meadows[m];
+      M.plots.forEach((p, i) => {
+        const f = bestFlower(s, m, i);
+        if (!f) return;
+        const F = FLOWERS[f];
+        if (!p) opts.push({ c: F.cost, go: () => S.sow(s, m, i, f) });
+        else if (f !== p.f && F.cost > FLOWERS[p.f].cost && F.rate * F.price * F.seasons.length > 1.6 * plotValue(s, m, i))
+          opts.push({ c: FLOWERS[f].cost * 1.2, go: () => S.sow(s, m, i, f) });
+      });
+      if (M.plots.every(Boolean) && M.plots.length < MEADOWS[m].maxPlots) opts.push({ c: S.plotCost(s, m), go: () => S.addPlot(s, m) });
+      const fx = S.forage(s)[m];
+      if (S.hivesIn(s, m).length < MEADOWS[m].hives && (fx.S > fx.D * 0.8 || S.seasonOf(s.t).id === 'winter')) opts.push({ c: S.hiveCost(s), go: () => S.buildHive(s, m) });
+    }
+    for (const f of Object.keys(FLOWERS)) if (FLOWERS[f].seed && !s.stock.seeds?.[f]) opts.push({ c: FLOWERS[f].seed * 0.6, go: () => S.buySeeds(s, f) });
+    for (const h of s.hives) if (S.hiveHoney(h) > S.hiveCap(h) * 0.6 && h.supers < 6) opts.push({ c: S.superCost(h), go: () => S.addSuper(s, h.id) });
+    for (const id of Object.keys(UPGRADES)) if (S.lvl(s, id) < UPGRADES[id].max) opts.push({ c: S.upgradeCost(id, S.lvl(s, id)) * (id === 'lantern' ? 3 : 1), go: () => S.buyUpgrade(s, id) });
+    for (const m of MEADOW_IDS) if (!s.meadows[m]) { opts.push({ c: MEADOWS[m].cost, go: () => S.buyMeadow(s, m) }); break; }
+    if (S.lvl(s, 'yard') && !s.yard.rearing) {
+      const plain = s.hives.find((h) => !h.queen) || s.hives.find((h) => h.queen !== 'royal');
+      const strain = s.money > STRAINS.royal.cost * 6 ? 'royal' : 'golden';
+      if (plain && !(strain !== 'royal' && !s.hives.some((h) => !h.queen))) opts.push({ c: STRAINS[strain].cost, go: () => S.rearQueen(s, strain) });
+    }
+    opts.sort((a, b) => a.c - b.c);
+    const o = opts.find((x) => x.c <= s.money);
+    if (!o || !o.go()) break;
+  }
+  while (s.yard.queens.length) {
+    const q = s.yard.queens[0];
+    const h = s.hives.find((x) => !x.queen) || s.hives.find((x) => q === 'royal' && x.queen !== 'royal');
+    if (!h) break;
+    S.installQueen(s, 0, h.id);
+  }
+  // Keep the winter reserve sensible, and feed syrup to any hive short for winter.
+  const se = S.seasonOf(s.t).id;
+  for (const h of s.hives) {
+    h.reserve = Math.max(20, S.winterNeed(s, h) * 1.2);
+    if (se === 'autumn' || se === 'winter') while (S.hiveHoney(h) + (h.feed || 0) < S.winterNeed(s, h) * 1.1 && S.feedSyrup(s, h.id));
+  }
+}
+
+const results = [];
+for (let seed = 1; seed <= seeds; seed++) {
+  const s = S.newGame(seed, 0);
+  const when = {};
+  const goalsAt = [];
+  let t = 0;
+  while (t < hours * 3600) {
+    for (let i = 0; i < tick; i += 2) for (const n of S.step(s, 2)) {
+      if (n.kind === 'goal') goalsAt.push([n.text, s.t]);
+      if (n.kind === 'ach') when[n.id] = s.t;
+    }
+    t += tick;
+    act(s);
+    if (process.env.PROBE && seed === 1 && t % 900 === 0) {
+      const fx = S.forage(s);
+      const m = Object.entries(fx).map(([k, v]) => `${k} S${v.S.toFixed(2)} D${v.D.toFixed(2)}`).join(' ');
+      const plots = Object.values(s.meadows).flatMap((M) => M.plots.map((p) => p ? p.f.slice(0, 4) : '-')).join(',');
+      console.log(`${(t / 60).toFixed(0)}m ${S.seasonOf(s.t).id.slice(0, 3)} money ${s.money.toFixed(0)} earned ${s.stats.earned.toFixed(0)} hives ${s.hives.length} ${m} | ${plots} | up ${JSON.stringify(s.up)}`);
+    }
+  }
+  results.push({ seed, goalsAt, when, money: s.money, earned: s.stats.earned, hives: s.hives.length, bees: S.totalBees(s), goal: s.goal, ach: Object.keys(s.ach).length, meadows: Object.keys(s.meadows) });
+}
+
+const fmt = (t) => t == null ? '  —  ' : `${String(Math.floor(t / 3600)).padStart(1)}h${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`;
+console.log(`style=${style} seeds=${seeds} hours=${hours}`);
+for (const g of GOALS) {
+  const ts = results.map((r) => r.goalsAt.find((x) => x[0] === g.text)?.[1]).filter((x) => x != null).sort((a, b) => a - b);
+  const med = ts.length ? ts[Math.floor(ts.length / 2)] : null;
+  console.log(`${fmt(med)}  ${ts.length}/${seeds}  ${g.text}`);
+}
+for (const r of results) console.log(`seed ${r.seed}: goals ${r.goal}/${GOALS.length}, ach ${r.ach}, hives ${r.hives}, bees ${Math.round(r.bees)}, earned ${r.earned.toExponential(2)}, meadows ${r.meadows.join(',')}`);

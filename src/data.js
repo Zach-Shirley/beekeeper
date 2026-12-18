@@ -1,0 +1,161 @@
+// Beekeeper game data. All times are in game seconds; money in coins; honey and wax in lb.
+
+export const GAME_ID = 'beekeeper';
+export const SAVE_KEY = 'beekeeper.save';
+export const MUTE_KEY = 'beekeeper.muted';
+export const SAVE_VERSION = 1;
+
+/** One year is four seasons. */
+export const SEASON_LEN = 150;
+export const YEAR_LEN = SEASON_LEN * 4;
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+export const SEASON_NAMES = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
+
+/** Offline progress is capped. The Night Lantern upgrade raises the cap. */
+export const OFFLINE_CAP_H = 8;
+
+/**
+ * Flowers. Each patch gives nectar while it blooms; its honey sells for `price` a lb.
+ * `rate` is lb of nectar a second a patch can give; `cost` is the price to sow a patch.
+ */
+export const FLOWERS = {
+  dandelion: { name: 'Dandelion', honey: 'Dandelion honey', color: '#f4c430', center: '#e0a800', cost: 4, rate: 0.1, price: 4, seasons: ['spring', 'autumn'], meadows: ['home'] },
+  clover: { name: 'Clover', honey: 'Clover honey', color: '#f2f2f2', center: '#e6a3c2', cost: 12, rate: 0.14, price: 8, seasons: ['spring', 'summer'], meadows: ['home', 'hill', 'orchard', 'river'] },
+  lavender: { name: 'Lavender', honey: 'Lavender honey', color: '#9b7fd4', center: '#6e55a8', cost: 80, rate: 0.16, price: 20, seasons: ['summer'], meadows: ['home', 'hill', 'river'], seed: 200 },
+  sunflower: { name: 'Sunflower', honey: 'Sunflower honey', color: '#f6b51e', center: '#6b3f1d', cost: 300, rate: 0.26, price: 36, seasons: ['summer', 'autumn'], meadows: ['home', 'orchard', 'river'], seed: 1000 },
+  buckwheat: { name: 'Buckwheat', honey: 'Buckwheat honey', color: '#f7efe4', center: '#b55a3c', cost: 1500, rate: 0.22, price: 80, seasons: ['summer', 'autumn'], meadows: ['home', 'hill', 'river'], seed: 5000 },
+  thyme: { name: 'Wild thyme', honey: 'Thyme honey', color: '#d8a1d8', center: '#8a4f8a', cost: 6000, rate: 0.2, price: 180, seasons: ['spring', 'summer'], meadows: ['hill'] },
+  heather: { name: 'Heather', honey: 'Heather honey', color: '#c45a9c', center: '#7a2d5e', cost: 25000, rate: 0.24, price: 400, seasons: ['autumn'], meadows: ['hill'] },
+  winterheath: { name: 'Winter heath', honey: 'Winter heath honey', color: '#e98bb0', center: '#a8456f', cost: 80000, rate: 0.12, price: 800, seasons: ['winter'], meadows: ['hill', 'orchard'] },
+  orange: { name: 'Orange blossom', honey: 'Orange blossom honey', color: '#fffaf0', center: '#f29b38', cost: 500000, rate: 0.32, price: 2000, seasons: ['spring'], meadows: ['orchard'] },
+  apple: { name: 'Apple blossom', honey: 'Apple honey', color: '#f8d3dc', center: '#d97a8f', cost: 150000, rate: 0.28, price: 900, seasons: ['spring', 'summer'], meadows: ['orchard'] },
+  linden: { name: 'Linden', honey: 'Linden honey', color: '#e3edb0', center: '#9bb04a', cost: 2500000, rate: 0.48, price: 5000, seasons: ['summer'], meadows: ['river'] },
+  meadowsweet: { name: 'Meadowsweet', honey: 'Meadowsweet honey', color: '#fbf7e8', center: '#d8cfa0', cost: 8000000, rate: 0.44, price: 12000, seasons: ['summer', 'autumn'], meadows: ['river'] },
+};
+export const FLOWER_IDS = Object.keys(FLOWERS);
+
+/** Meadows. Home is free; the rest are bought in the shop. */
+export const MEADOWS = {
+  home: { name: 'Home Meadow', plots: 6, maxPlots: 12, hives: 6, cost: 0, sky: '#bfe3f2', grass: '#9ccc6b', grassDark: '#7cb24f' },
+  hill: { name: 'Heather Hill', plots: 8, maxPlots: 12, hives: 6, cost: 40000, sky: '#c9d8ea', grass: '#9fb87a', grassDark: '#7f9a5c' },
+  orchard: { name: 'Old Orchard', plots: 8, maxPlots: 12, hives: 6, cost: 1500000, sky: '#d6e9f0', grass: '#a6cf7a', grassDark: '#83b058' },
+  river: { name: 'River Meadow', plots: 10, maxPlots: 14, hives: 8, cost: 20000000, sky: '#c4e4ee', grass: '#8fc98a', grassDark: '#6daa69' },
+};
+export const MEADOW_IDS = Object.keys(MEADOWS);
+
+/** Bees. Numbers are bees (not thousands). */
+export const BEE = {
+  /** lb of nectar a bee can bring in per second when flowers allow */
+  forage: 4e-5,
+  /** honey made from a lb of nectar */
+  ripen: 0.5,
+  /** lb of honey a bee eats per second in winter */
+  eat: 4e-6,
+  startPop: 8000,
+  baseCap: 20000,
+  /** fraction of the gap to the cap filled per second, by season */
+  grow: { spring: 0.006, summer: 0.004, autumn: 0.0015, winter: 0 },
+  /** natural winter loss per second */
+  winterLoss: 0.0012,
+  minPop: 1500,
+};
+
+/** Sugar syrup fed in autumn or winter: lb of feed per purchase and its price. New hives come with some. */
+export const SYRUP = { lb: 10, cost: 15, starter: 12 };
+
+/** Hive storage: the brood box plus honey supers. */
+export const HIVE = { baseStore: 30, superStore: 30, maxSupers: 6 };
+/** Honey left in a hive when you harvest, so the bees can winter on it. */
+export const DEFAULT_RESERVE = 20;
+/** Wax that comes with each lb of honey harvested. */
+export const WAX_PER_LB = 0.06;
+
+/** Things made at the workbench. */
+export const PRODUCTS = {
+  jar: { name: 'Honey jar', emoji: '🍯', time: 3, honey: 1, wax: 0, cost: 0.5, mult: 1.8, unlock: 'labels' },
+  candle: { name: 'Beeswax candle', emoji: '🕯️', time: 6, honey: 0, wax: 0.25, cost: 0, value: 9, unlock: 'molds' },
+  mead: { name: 'Mead', emoji: '🍷', time: 40, honey: 3, wax: 0, cost: 2, mult: 2.6, unlock: 'cellar' },
+};
+export const WAX_PRICE = 5;
+
+/** Queen strains, raised in the queen-rearing yard. */
+export const STRAINS = {
+  golden: { name: 'Golden queen', blurb: 'Forages 30% more', cost: 2500, time: 120, forage: 1.3 },
+  dark: { name: 'Dark queen', blurb: 'Eats 45% less in winter, loses fewer bees', cost: 2500, time: 120, winter: 0.55 },
+  gentle: { name: 'Gentle queen', blurb: 'Colony grows 40% bigger', cost: 4000, time: 150, cap: 1.4 },
+  royal: { name: 'Royal queen', blurb: 'All three, a little less of each', cost: 400000, time: 300, forage: 1.2, winter: 0.7, cap: 1.25 },
+};
+
+/**
+ * Shop upgrades. `max` levels; cost of level n (0-based) is cost × growth^n.
+ * `req` is a condition checked against state (see sim.js `shopReq`).
+ */
+export const UPGRADES = {
+  labels: { name: 'Jar labels', blurb: 'Bottle honey in labelled jars at the workbench (1.8× the bulk price).', cost: 150, max: 1, cat: 'market' },
+  molds: { name: 'Candle molds', blurb: 'Pour beeswax candles (9 each, vs 5 a lb of wax).', cost: 400, max: 1, cat: 'market' },
+  bench: { name: 'Bigger workbench', blurb: 'Work faster at the bench: +60% speed a level.', cost: 600, growth: 3.2, max: 5, cat: 'market' },
+  sign: { name: 'Stall sign', blurb: 'More passers-by: everything sells for 15% more a level.', cost: 300, growth: 3.2, max: 12, cat: 'market' },
+  cellar: { name: 'Mead cellar', blurb: 'Brew mead from honey (2.6× the bulk price, slow).', cost: 8000, max: 1, cat: 'market' },
+  apprentice: { name: 'Bench apprentice', blurb: 'Keeps the workbench busy on its own: mead, then candles, then jars.', cost: 6000, max: 1, cat: 'market' },
+  keeper: { name: 'Stall keeper', blurb: 'Sells everything you make and harvest automatically, even while you are away.', cost: 2000, max: 1, cat: 'market' },
+  extractor: { name: 'Honey extractor', blurb: 'Harvests full hives automatically, even while you are away.', cost: 1200, max: 1, cat: 'hives' },
+  smoker: { name: 'Better smoker', blurb: '+25% wax from every harvest a level.', cost: 250, growth: 3, max: 4, cat: 'hives' },
+  wraps: { name: 'Winter wraps', blurb: 'Insulated hives: bees eat 30% less and lose fewer in winter.', cost: 1500, max: 1, cat: 'hives' },
+  mitetreat: { name: 'Mite treatment', blurb: 'Hives shrug off mites at once.', cost: 3000, max: 1, cat: 'hives' },
+  traps: { name: 'Wasp traps', blurb: 'Wasps no longer rob your hives.', cost: 2500, max: 1, cat: 'hives' },
+  soil: { name: 'Rich soil', blurb: 'Every flower patch gives 25% more nectar a level.', cost: 500, growth: 3.4, max: 12, cat: 'meadow' },
+  vane: { name: 'Weather vane', blurb: 'Rain stops foraging for half as long.', cost: 1800, max: 1, cat: 'meadow' },
+  yard: { name: 'Queen-rearing yard', blurb: 'Raise new queens with special traits for your hives.', cost: 5000, max: 1, cat: 'hives' },
+  lantern: { name: 'Night lantern', blurb: 'Offline progress counts up to 16 hours instead of 8.', cost: 150000, max: 1, cat: 'meadow' },
+};
+
+export const ACHIEVEMENTS = [
+  { id: 'firstHarvest', name: 'First comb', blurb: 'Harvest honey for the first time.' },
+  { id: 'firstSale', name: 'Open for business', blurb: 'Sell something at the stall.' },
+  { id: 'sow10', name: 'Green thumb', blurb: 'Sow 10 flower patches.' },
+  { id: 'hives3', name: 'Small apiary', blurb: 'Keep 3 hives.' },
+  { id: 'hives10', name: 'Busy apiary', blurb: 'Keep 10 hives.' },
+  { id: 'hives24', name: 'Bee baron', blurb: 'Keep 24 hives.' },
+  { id: 'bees100k', name: 'Hundred thousand wings', blurb: 'Have 100,000 bees.' },
+  { id: 'bees1m', name: 'A million bees', blurb: 'Have 1,000,000 bees.' },
+  { id: 'winter1', name: 'Through the cold', blurb: 'Bring every hive through a winter.' },
+  { id: 'jar100', name: 'Pantry full', blurb: 'Fill 100 jars.' },
+  { id: 'candle100', name: 'Candlelight', blurb: 'Pour 100 candles.' },
+  { id: 'mead10', name: 'Mead maker', blurb: 'Brew 10 bottles of mead.' },
+  { id: 'queen', name: 'Long live the queen', blurb: 'Install a reared queen.' },
+  { id: 'royal', name: 'Royal court', blurb: 'Install a royal queen.' },
+  { id: 'hill', name: 'Up the hill', blurb: 'Open Heather Hill.' },
+  { id: 'orchard', name: 'In the orchard', blurb: 'Open the Old Orchard.' },
+  { id: 'river', name: 'Down by the river', blurb: 'Open River Meadow.' },
+  { id: 'varieties6', name: 'Taster', blurb: 'Harvest 6 kinds of honey.' },
+  { id: 'varieties12', name: 'Connoisseur', blurb: 'Harvest all 12 kinds of honey.' },
+  { id: 'earn10k', name: 'Market regular', blurb: 'Earn 10,000 coins in total.' },
+  { id: 'earn1m', name: 'Honey fortune', blurb: 'Earn 1,000,000 coins in total.' },
+  { id: 'earn100m', name: 'Royal warrant', blurb: 'Earn 100,000,000 coins in total.' },
+  { id: 'storm', name: 'Weathered', blurb: 'Ride out 10 rain showers.' },
+  { id: 'swarm', name: 'Swarm catcher', blurb: 'Catch a swarm into a new hive.' },
+];
+
+/** The long arc: goals shown one at a time. `test(s)` reads derived stats from sim.js. */
+export const GOALS = [
+  { id: 'g1', text: 'Harvest your first honey', test: (g) => g.harvested >= 1 },
+  { id: 'g2', text: 'Sow 4 flower patches', test: (g) => g.patches >= 4 },
+  { id: 'g3', text: 'Build a second hive', test: (g) => g.hives >= 2 },
+  { id: 'g4', text: 'Earn 500 coins', test: (g) => g.earned >= 500 },
+  { id: 'g5', text: 'Bottle 20 jars of honey', test: (g) => g.jars >= 20 },
+  { id: 'g6', text: 'Bring your bees through a winter', test: (g) => g.winters >= 1 },
+  { id: 'g7', text: 'Keep 5 hives', test: (g) => g.hives >= 5 },
+  { id: 'g8', text: 'Raise and install a queen', test: (g) => g.queens >= 1 },
+  { id: 'g9', text: 'Open Heather Hill', test: (g) => g.meadows >= 2 },
+  { id: 'g10', text: 'Harvest heather honey', test: (g) => g.kinds.includes('heather') },
+  { id: 'g11', text: 'Earn 100,000 coins', test: (g) => g.earned >= 1e5 },
+  { id: 'g12', text: 'Keep 12 hives', test: (g) => g.hives >= 12 },
+  { id: 'g13', text: 'Open the Old Orchard', test: (g) => g.meadows >= 3 },
+  { id: 'g14', text: 'Brew 25 bottles of mead', test: (g) => g.mead >= 25 },
+  { id: 'g15', text: 'Earn 1,000,000 coins', test: (g) => g.earned >= 1e6 },
+  { id: 'g16', text: 'Have 500,000 bees', test: (g) => g.bees >= 5e5 },
+  { id: 'g17', text: 'Open River Meadow', test: (g) => g.meadows >= 4 },
+  { id: 'g18', text: 'Harvest all 12 kinds of honey', test: (g) => g.kinds.length >= 12 },
+  { id: 'g19', text: 'Keep 26 hives', test: (g) => g.hives >= 26 },
+  { id: 'g20', text: 'Earn 100,000,000 coins: a royal warrant', test: (g) => g.earned >= 1e8 },
+];

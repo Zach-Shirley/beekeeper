@@ -1,0 +1,517 @@
+// Beekeeper UI: loop, saving, offline progress and the panel tabs.
+import { ACHIEVEMENTS, FLOWERS, FLOWER_IDS, GOALS, HIVE, MEADOWS, MEADOW_IDS, PRODUCTS, SAVE_KEY, SEASON_LEN, SEASON_NAMES, STRAINS, UPGRADES, WAX_PRICE } from './data.js';
+import * as S from './sim.js';
+import { draw, hitTest, setSize, W, H } from './scene.js';
+import { muted, setMuted, sfx } from './audio.js';
+
+// ---------- formatting ----------
+const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc'];
+export function fmt(n, dec = 0) {
+  if (!isFinite(n)) return '∞';
+  const neg = n < 0;
+  n = Math.abs(n);
+  let out;
+  if (n < 1000) out = n < 10 && dec ? n.toFixed(dec) : Math.floor(n).toString();
+  else {
+    const e = Math.min(UNITS.length - 1, Math.floor(Math.log10(n) / 3));
+    const v = n / 1000 ** e;
+    out = (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v).toString()) + UNITS[e];
+  }
+  return (neg ? '-' : '') + out;
+}
+const lb = (n) => `${n < 10 ? n.toFixed(1) : fmt(n)} lb`;
+const coins = (n) => `${fmt(n, 1)}¢`;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const dur = (sec) => {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  return h ? `${h}h ${m}m` : m ? `${m}m` : `${Math.floor(sec)}s`;
+};
+
+// ---------- state ----------
+let s = load();
+const ui = { tab: 'hives', meadow: 'home', sel: null, floats: [], sow: null, panelHtml: '', pointerDown: false, dirty: true };
+let paused = false;
+let L = null;
+
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
+    return S.migrate(raw);
+  } catch { return null; }
+}
+function save() {
+  if (!s) return;
+  s.lastSeen = Date.now();
+  s.paused = paused;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch {}
+}
+
+// ---------- DOM ----------
+const $ = (q) => document.querySelector(q);
+const canvas = $('#meadow');
+const g = canvas.getContext('2d');
+const panel = $('#panel');
+const tabs = $('#tabs');
+
+function fitCanvas() {
+  const r = canvas.getBoundingClientRect();
+  setSize(r.width, r.height);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(r.width * dpr);
+  canvas.height = Math.round(r.height * dpr);
+}
+window.addEventListener('resize', fitCanvas);
+
+function toast(text, kind = '') {
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.innerHTML = text;
+  $('#toasts').prepend(el);
+  setTimeout(() => el.classList.add('out'), 3600);
+  setTimeout(() => el.remove(), 4200);
+  while ($('#toasts').children.length > 4) $('#toasts').lastChild.remove();
+}
+
+function floatText(text, x, y, color) {
+  ui.floats.push({ text, x, y, age: 0, color });
+}
+
+// ---------- start / title ----------
+function startNew() {
+  s = S.newGame();
+  ui.meadow = 'home';
+  ui.tab = 'hives';
+  $('#title').classList.add('hidden');
+  save();
+  toast('Your first hive is buzzing. When the gauge fills, <b>tap the hive</b> to harvest.');
+  ui.dirty = true;
+}
+
+function showTitle() {
+  $('#title').classList.remove('hidden');
+  $('#continue').hidden = !s;
+}
+
+// ---------- offline ----------
+function catchUp(seconds, announce) {
+  if (seconds < 2) return;
+  const r = S.runOffline(s, seconds);
+  if (!announce || r.counted < 60) return;
+  const rows = [
+    ['Away', dur(r.away) + (r.capped ? ` (counted ${dur(r.counted)}, the cap)` : '')],
+    r.harvested > 0.05 ? ['Honey harvested', lb(r.harvested)] : null,
+    r.earned > 0.5 ? ['Coins earned', coins(r.earned)] : null,
+    r.made ? ['Made at the bench', fmt(r.made)] : null,
+    Math.abs(r.stored) > 0.1 ? ['Honey waiting in hives', (r.stored >= 0 ? '+' : '') + lb(r.stored)] : null,
+    ['Bees', (r.bees >= 0 ? '+' : '') + fmt(r.bees)],
+  ].filter(Boolean);
+  $('#offline-body').innerHTML = `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>` +
+    (r.achs.length ? `<p>Achievements: ${r.achs.map(esc).join(', ')}</p>` : '') +
+    (!S.lvl(s, 'extractor') ? '<p class="hint">Hives only fill while you are away. The <b>Honey extractor</b> in the shop harvests for you, and the <b>Stall keeper</b> sells.</p>' : '') +
+    (r.capped ? `<p class="hint">Offline time is capped at ${S.offlineCapSeconds(s) / 3600} hours.</p>` : '');
+  $('#offline').classList.remove('hidden');
+}
+
+// ---------- actions ----------
+function act(name, arg, arg2, ev) {
+  const before = s.money;
+  let ok = true;
+  switch (name) {
+    case 'tab': ui.tab = arg; break;
+    case 'meadow': ui.meadow = arg; ui.sel = null; break;
+    case 'harvest': {
+      const got = S.harvest(s, +arg);
+      ok = got > 0;
+      if (ok) {
+        sfx.harvest();
+        const p = L?.hives.find((h) => h.id === +arg);
+        if (p) floatText(`+${lb(got)}`, p.x, p.y - 40);
+        if (s.stats.earned === 0 && !ui.toldSell) { ui.toldSell = true; toast('Now open the <b>Stall</b> tab and sell your honey.'); }
+      }
+      else toast('Nothing to take yet' + (['autumn', 'winter'].includes(S.seasonOf(s.t).id) ? ' (the winter reserve stays in the hive)' : '') + '.');
+      break;
+    }
+    case 'harvestAll': { const got = S.harvestAll(s); ok = got > 0; if (ok) { sfx.harvest(); toast(`Harvested ${lb(got)} of honey.`); } break; }
+    case 'super': ok = S.addSuper(s, +arg); break;
+    case 'feed': ok = S.feedSyrup(s, +arg); break;
+    case 'reserve': { const h = s.hives.find((x) => x.id === +arg); if (h) h.reserve = Math.max(0, Math.min(S.hiveCap(h), h.reserve + +arg2)); break; }
+    case 'treat': ok = S.treatMites(s, +arg); break;
+    case 'build': ok = S.buildHive(s, ui.meadow); if (ok) toast('A new hive joins the meadow.'); break;
+    case 'plot': ui.sow = +arg; ui.tab = 'meadow'; break;
+    case 'sow': ok = S.sow(s, ui.meadow, ui.sow, arg); if (ok) { sfx.sow(); ui.sow = null; } break;
+    case 'cancelSow': ui.sow = null; break;
+    case 'seeds': ok = S.buySeeds(s, arg); if (ok) toast(`${FLOWERS[arg].name} seeds bought. Sow them in any plot.`); break;
+    case 'addPlot': ok = S.addPlot(s, ui.meadow); break;
+    case 'buyMeadow': ok = S.buyMeadow(s, arg); if (ok) { ui.meadow = arg; toast(`${MEADOWS[arg].name} is yours, with a starter hive.`); } break;
+    case 'sellHoney': { const v = S.sellHoney(s, arg); ok = v > 0; break; }
+    case 'sellWax': ok = S.sellWax(s) > 0; break;
+    case 'sellProducts': ok = S.sellProducts(s) > 0; break;
+    case 'sellAll': { const v = S.sellAll(s); ok = v > 0; if (ok) toast(`Sold everything for ${coins(v)}.`); break; }
+    case 'craft': { const n = S.craft(s, arg, arg2 === '-' ? null : arg2, +(ev?.dataset.n || 1)); ok = n > 0; break; }
+    case 'upgrade': ok = S.buyUpgrade(s, arg); if (ok) toast(`<b>${UPGRADES[arg].name}</b>: ${UPGRADES[arg].blurb}`); break;
+    case 'rear': ok = S.rearQueen(s, arg); break;
+    case 'install': ok = S.installQueen(s, +arg, +arg2); if (ok) toast(`Hive ${arg2} has a new ${STRAINS[s.hives.find((h) => h.id === +arg2).queen].name.toLowerCase()}.`); break;
+    case 'swarm': ok = S.catchSwarm(s); if (ok) toast('Swarm caught in a new hive!'); else toast('No room for another hive in this meadow.'); break;
+    case 'select': ui.sel = ui.sel === +arg ? null : +arg; break;
+    case 'pause': togglePause(); break;
+    case 'mute': setMuted(!muted); updateTop(); break;
+    case 'reset':
+      if (confirm('Start a new apiary? Your current save will be erased.')) { localStorage.removeItem(SAVE_KEY); s = null; showTitle(); }
+      break;
+    default: ok = false;
+  }
+  if (!ok && name !== 'harvest' && name !== 'swarm') sfx.nope();
+  if (ok && s && s.money > before + 0.001 && name.startsWith('sell')) sfx.coin();
+  if (ok && s && s.money < before - 0.001) sfx.buy();
+  if (s) notes(S.checkAchievements(s));
+  ui.dirty = true;
+  updateTop();
+}
+
+function togglePause() {
+  paused = !paused;
+  $('#paused').classList.toggle('hidden', !paused);
+  $('#pauseBtn').textContent = paused ? '▶' : '❚❚';
+  $('#pauseBtn').setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+  save();
+}
+
+function notes(list) {
+  if (!s) return;
+  for (const n of list) {
+    if (n.kind === 'ach') { sfx.ach(); toast(`🏆 Achievement: <b>${esc(n.name)}</b>`, 'gold'); }
+    if (n.kind === 'goal') toast(`✔ Goal done: ${esc(n.text)}`, 'green');
+    if (n.kind === 'season') toast(seasonLine(n.season));
+    if (n.kind === 'rain') toast('🌧 Rain shower: the bees stay home for a while.');
+    if (n.kind === 'heat') toast('☀️ Warm spell: flowers give more nectar.');
+    if (n.kind === 'mites') toast(`🪲 Mites in hive ${n.hive}. Treat them in the Hives tab.`, 'red');
+    if (n.kind === 'wasps') toast(`Wasps robbed hive ${n.hive}. Wasp traps in the shop stop this.`, 'red');
+    if (n.kind === 'swarm') { sfx.buzz(); toast(`🐝 Hive ${n.hive} is swarming! Tap the swarm in the meadow to catch it.`, 'gold'); }
+    if (n.kind === 'starving') toast(`❄ Hive ${n.hive} has run out of food. Feed it syrup!`, 'red');
+    if (n.kind === 'queen') toast(`👑 A ${STRAINS[n.strain].name.toLowerCase()} is ready in the yard.`, 'gold');
+    ui.dirty = true;
+  }
+}
+
+function seasonLine(id) {
+  return {
+    spring: '🌱 Spring: dandelions, clover and blossom. Colonies grow fast.',
+    summer: '☀️ Summer: the busiest season. Lavender, sunflowers, linden.',
+    autumn: '🍂 Autumn: harvest leaves a winter reserve in each hive. Check food for winter.',
+    winter: '❄ Winter: bees cluster and eat their stores. Feed syrup to any hive that runs short.',
+  }[id];
+}
+
+// ---------- top bar ----------
+function updateTop() {
+  if (!s) return;
+  const se = S.seasonOf(s.t);
+  $('#money').textContent = coins(s.money);
+  $('#season').textContent = `${SEASON_NAMES[se.id]} · year ${se.year}`;
+  $('#seasonBar').style.width = `${(se.frac * 100).toFixed(1)}%`;
+  $('#seasonBar').className = se.id;
+  $('#muteBtn').textContent = muted ? '🔇' : '🔊';
+  $('#muteBtn').setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+  const goal = S.currentGoal(s);
+  $('#goal').innerHTML = goal ? `<span>Goal ${s.goal + 1}/${GOALS.length}</span> ${esc(goal.text)}` : '<span>All goals done</span> A royal warrant hangs above the stall.';
+  const w = S.weatherNow(s);
+  $('#weather').textContent = w.rain ? '🌧' : w.heat ? '☀️' : '';
+  // meadow switcher
+  const ms = Object.keys(s.meadows);
+  $('#meadows').innerHTML = ms.length > 1 ? ms.map((m) => `<button data-act="meadow" data-a="${m}" class="${m === ui.meadow ? 'on' : ''}">${MEADOWS[m].name}${attention(m) ? ' •' : ''}</button>`).join('') : '';
+}
+
+function attention(m) {
+  return S.hivesIn(s, m).some((h) => h.mites || h.starving || S.hiveHoney(h) >= S.hiveCap(h) * 0.95) || (s.swarm && s.swarm.meadow === m);
+}
+
+// ---------- panel ----------
+const btn = (act, label, { a = '', b = '', dis = false, cls = '', n = '' } = {}) =>
+  `<button data-act="${act}" data-a="${esc(a)}" data-b="${esc(b)}"${n ? ` data-n="${n}"` : ''} class="${cls}"${dis ? ' disabled' : ''}>${label}</button>`;
+const cost = (c) => `<span class="cost">${coins(c)}</span>`;
+
+function hivesTab() {
+  const m = ui.meadow;
+  const hs = S.hivesIn(s, m);
+  const se = S.seasonOf(s.t).id;
+  const fx = S.forage(s)[m];
+  const max = MEADOWS[m].hives;
+  let h = `<div class="row head"><span><b>${MEADOWS[m].name}</b>: ${hs.length}/${max} hives, ${fmt(hs.reduce((a, x) => a + x.pop, 0))} bees</span>
+    <div class="sp"></div>${btn('harvestAll', 'Harvest all')}</div>`;
+  h += `<p class="hint">${forageLine(fx)}</p>`;
+  if (s.swarm) h += `<div class="card alert">🐝 Hive ${s.swarm.hive} in ${MEADOWS[s.swarm.meadow].name} is swarming. ${btn('swarm', 'Catch the swarm', { cls: 'gold' })}</div>`;
+  for (const x of hs) {
+    const honey = S.hiveHoney(x);
+    const cap = S.hiveCap(x);
+    const need = S.winterNeed(s, x);
+    const food = honey + (x.feed || 0);
+    const winterish = se === 'autumn' || se === 'winter';
+    const short = winterish && food < need;
+    const kinds = Object.entries(x.honey).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([f]) => FLOWERS[f].name).join(', ');
+    h += `<div class="card hive ${ui.sel === x.id ? 'sel' : ''}">
+      <div class="row"><b>Hive ${x.id}</b> ${x.queen ? `<span class="tag q">👑 ${STRAINS[x.queen].name}</span>` : ''}${x.mites ? '<span class="tag red">mites</span>' : ''}${x.starving ? '<span class="tag blue">starving</span>' : ''}
+      <div class="sp"></div><span class="muted">${fmt(x.pop)} bees</span></div>
+      <div class="bar"><i style="width:${Math.min(100, (honey / cap) * 100).toFixed(1)}%"></i><span>${lb(honey)} / ${lb(cap)}${kinds ? ` · ${kinds}` : ''}</span></div>
+      ${winterish ? `<div class="row small ${short ? 'warn' : 'ok'}">Winter food: ${lb(food)} of ${lb(need)} needed${x.feed ? ` (incl. ${lb(x.feed)} syrup)` : ''}. Leaves ${lb(x.reserve)} at harvest.
+        ${btn('reserve', '−5', { a: x.id, b: -5, cls: 'mini' })}${btn('reserve', '+5', { a: x.id, b: 5, cls: 'mini' })}</div>` : ''}
+      <div class="row btns">${btn('harvest', 'Harvest', { a: x.id, dis: honey < 0.05 })}
+      ${x.supers < HIVE.maxSupers ? btn('super', `+ Super ${cost(S.superCost(x))}`, { a: x.id, dis: s.money < S.superCost(x) }) : '<span class="muted small">Max supers</span>'}
+      ${winterish || x.starving ? btn('feed', `Feed syrup ${cost(S.syrupCost(s))}`, { a: x.id, dis: s.money < S.syrupCost(s) || (x.feed || 0) >= 60, cls: short ? 'gold' : '' }) : ''}
+      ${x.mites ? btn('treat', `Treat mites ${cost(S.mitesCost(s))}`, { a: x.id, dis: s.money < S.mitesCost(s), cls: 'red' }) : ''}</div></div>`;
+  }
+  if (hs.length < max) h += `<div class="row">${btn('build', `Build a hive ${cost(S.hiveCost(s))}`, { dis: s.money < S.hiveCost(s), cls: 'big' })}</div>`;
+  else h += '<p class="hint">This meadow is full of hives. Open another meadow in the Meadow tab.</p>';
+  return h;
+}
+
+function forageLine(fx) {
+  if (!fx) return '';
+  const w = S.weatherNow(s);
+  if (w.rain) return '🌧 Raining: no foraging until it stops.';
+  if (fx.S === 0) return S.seasonOf(s.t).id === 'winter' ? '❄ Nothing blooms here in winter except winter heath.' : 'Nothing is in bloom here right now. Sow flowers that bloom this season.';
+  const lim = fx.D > fx.S ? 'More bees than flowers: sow more patches.' : 'More flowers than bees: build another hive.';
+  return `Nectar ${fx.S.toFixed(2)} lb/s on offer, bees can carry ${fx.D.toFixed(2)}. ${lim}${fx.kinds > 1 ? ` Variety bonus +${Math.round((fx.bonus - 1) * 100)}%.` : ''}`;
+}
+
+const SEASON_ICON = { spring: '🌱', summer: '☀️', autumn: '🍂', winter: '❄' };
+function meadowTab() {
+  const m = ui.meadow;
+  const M = s.meadows[m];
+  const se = S.seasonOf(s.t).id;
+  let h = '';
+  if (ui.sow != null && ui.sow < M.plots.length) {
+    const cur = M.plots[ui.sow];
+    h += `<div class="card sow"><div class="row"><b>${cur ? `Replant plot ${ui.sow + 1} (now ${FLOWERS[cur.f].name})` : `Sow plot ${ui.sow + 1}`}</b><div class="sp"></div>${btn('cancelSow', 'Close', { cls: 'mini' })}</div>`;
+    for (const f of FLOWER_IDS) {
+      const F = FLOWERS[f];
+      if (!F.meadows.includes(m)) continue;
+      const ready = S.flowerReady(s, f);
+      h += `<div class="row flower"><i class="dot" style="background:${F.color};border-color:${F.center}"></i><div><b>${F.name}</b>
+        <div class="small muted">${F.seasons.map((x) => SEASON_ICON[x]).join('')} ${coins(S.honeyPrice(s, f))}/lb · ${(F.rate * S.soilMult(s)).toFixed(2)} lb/s nectar${F.seasons.includes(se) ? ' · <b>in bloom</b>' : ''}</div></div><div class="sp"></div>
+        ${ready ? btn('sow', `Sow ${cost(F.cost)}`, { a: f, dis: s.money < F.cost || cur?.f === f }) : F.seed ? btn('seeds', `Seeds ${cost(F.seed)}`, { a: f, dis: s.money < F.seed }) : '<span class="muted small">Locked</span>'}</div>`;
+    }
+    h += '</div>';
+  }
+  const fx = S.forage(s)[m];
+  h += `<div class="row head"><span><b>${MEADOWS[m].name}</b>: ${M.plots.filter(Boolean).length}/${M.plots.length} plots sown</span><div class="sp"></div>
+    ${M.plots.length < MEADOWS[m].maxPlots ? btn('addPlot', `+ Plot ${cost(S.plotCost(s, m))}`, { dis: s.money < S.plotCost(s, m) }) : ''}</div>
+    <p class="hint">Tap a plot in the meadow (or here) to sow or replant. Each extra kind of flower in bloom adds 15% nectar (now +${Math.round(((fx?.bonus || 1) - 1) * 100)}%).</p><div class="plots">`;
+  M.plots.forEach((p, i) => {
+    const F = p && FLOWERS[p.f];
+    h += `<button data-act="plot" data-a="${i}" class="plot ${ui.sow === i ? 'on' : ''}">${F ? `<i class="dot" style="background:${F.color};border-color:${F.center}"></i>${F.name}<small>${F.seasons.map((x) => SEASON_ICON[x]).join('')}${F.seasons.includes(se) ? ' blooming' : ''}</small>` : '<span class="muted">Empty: sow</span>'}</button>`;
+  });
+  h += '</div><h3>Meadows</h3>';
+  for (const id of MEADOW_IDS) {
+    const D = MEADOWS[id];
+    const own = !!s.meadows[id];
+    const prev = MEADOW_IDS[MEADOW_IDS.indexOf(id) - 1];
+    const flowers = FLOWER_IDS.filter((f) => FLOWERS[f].meadows.includes(id) && (id === 'home' || !FLOWERS[f].meadows.includes('home'))).map((f) => FLOWERS[f].name).join(', ');
+    h += `<div class="row card"><div><b>${D.name}</b><div class="small muted">${D.plots}-${D.maxPlots} plots, ${D.hives} hives${id !== 'home' ? ` · grows ${flowers}` : ''}</div></div><div class="sp"></div>
+      ${own ? (id === ui.meadow ? '<span class="muted small">Here</span>' : btn('meadow', 'Go', { a: id })) : btn('buyMeadow', `Open ${cost(D.cost)}`, { a: id, dis: s.money < D.cost || !s.meadows[prev] })}</div>`;
+  }
+  return h;
+}
+
+function stallTab() {
+  const st = s.stock;
+  let h = `<div class="row head"><b>Market stall</b><div class="sp"></div>${btn('sellAll', 'Sell everything', { cls: 'gold' })}</div>`;
+  const honey = Object.entries(st.honey).filter(([, v]) => v > 0.01).sort((a, b) => FLOWERS[b[0]].price - FLOWERS[a[0]].price);
+  if (!honey.length && st.wax < 0.01 && !Object.keys(st.jars).length && !st.candles && !Object.keys(st.mead).length) h += '<p class="hint">Nothing to sell yet. Harvest a hive first: tap it in the meadow.</p>';
+  for (const [f, v] of honey) {
+    h += `<div class="row card"><i class="dot" style="background:${FLOWERS[f].color};border-color:${FLOWERS[f].center}"></i><div><b>${FLOWERS[f].honey}</b><div class="small muted">${lb(v)} · ${coins(S.honeyPrice(s, f))}/lb bulk</div></div><div class="sp"></div>
+      ${S.lvl(s, 'labels') ? btn('craft', 'Jar ×10', { a: 'jar', b: f, n: 10, dis: v < 1 }) : ''}${S.lvl(s, 'cellar') ? btn('craft', 'Mead ×5', { a: 'mead', b: f, n: 5, dis: v < 3 }) : ''}
+      ${btn('sellHoney', `Sell ${cost(v * S.honeyPrice(s, f))}`, { a: f })}</div>`;
+  }
+  if (st.wax > 0.01) h += `<div class="row card"><span>🟨</span><div><b>Beeswax</b><div class="small muted">${lb(st.wax)} · ${coins(WAX_PRICE * S.signMult(s))}/lb</div></div><div class="sp"></div>
+    ${S.lvl(s, 'molds') ? btn('craft', 'Candles ×10', { a: 'candle', b: '-', n: 10, dis: st.wax < 0.25 }) : ''}${btn('sellWax', `Sell ${cost(st.wax * WAX_PRICE * S.signMult(s))}`)}</div>`;
+  const prods = [];
+  for (const [f, n] of Object.entries(st.jars)) prods.push(`${n} × ${FLOWERS[f].name} jar`);
+  if (st.candles) prods.push(`${st.candles} × candle`);
+  for (const [f, n] of Object.entries(st.mead)) prods.push(`${n} × ${FLOWERS[f].name} mead`);
+  if (prods.length) {
+    let v = 0;
+    for (const [f, n] of Object.entries(st.jars)) v += n * S.productPrice(s, 'jar', f);
+    for (const [f, n] of Object.entries(st.mead)) v += n * S.productPrice(s, 'mead', f);
+    v += st.candles * S.productPrice(s, 'candle');
+    h += `<div class="row card"><span>🧺</span><div><b>On the stall</b><div class="small muted">${prods.join(', ')}</div></div><div class="sp"></div>${btn('sellProducts', `Sell ${cost(v)}`)}</div>`;
+  }
+  h += '<h3>Workbench</h3>';
+  const any = Object.values(PRODUCTS).some((P) => S.lvl(s, P.unlock));
+  if (!any) h += '<p class="hint">Buy <b>Jar labels</b> in the shop to bottle honey at 1.8× the bulk price.</p>';
+  else {
+    h += `<p class="hint">${Object.entries(PRODUCTS).filter(([, P]) => S.lvl(s, P.unlock)).map(([, P]) => `${P.emoji} ${P.name}: ${(P.time / S.benchSpeed(s)).toFixed(1)}s`).join(' · ')}${S.lvl(s, 'apprentice') ? ' · the apprentice keeps the bench busy' : ''}</p>`;
+    if (s.bench.length) {
+      const job = s.bench[0];
+      const P = PRODUCTS[job.p];
+      h += `<div class="bar"><i style="width:${(100 * (1 - job.left / P.time)).toFixed(0)}%"></i><span>${P.emoji} ${P.name}${job.f ? ` (${FLOWERS[job.f].name})` : ''} · ${s.bench.length} queued</span></div>`;
+    } else h += '<p class="muted small">The bench is idle.</p>';
+  }
+  return h;
+}
+
+function shopTab() {
+  let h = '';
+  for (const [cat, title] of [['hives', 'Hives'], ['meadow', 'Meadow'], ['market', 'Market']]) {
+    h += `<h3>${title}</h3>`;
+    for (const [id, u] of Object.entries(UPGRADES)) {
+      if (u.cat !== cat) continue;
+      const l = S.lvl(s, id);
+      const done = l >= u.max;
+      const c = S.upgradeCost(id, l);
+      h += `<div class="row card ${done ? 'done' : ''}"><div><b>${u.name}</b>${u.max > 1 ? ` <span class="muted small">${l}/${u.max}</span>` : ''}<div class="small muted">${u.blurb}</div></div><div class="sp"></div>
+        ${done ? '<span class="muted small">Owned</span>' : btn('upgrade', cost(c), { a: id, dis: s.money < c })}</div>`;
+    }
+  }
+  return h;
+}
+
+function yardTab() {
+  if (!S.lvl(s, 'yard')) return '<p class="hint">Buy the <b>Queen-rearing yard</b> in the shop to raise queens with special traits.</p>';
+  let h = '<p class="hint">Raise one queen at a time, then give her to a hive. A replaced queen comes back to the yard.</p>';
+  if (s.yard.rearing) {
+    const r = s.yard.rearing;
+    h += `<div class="bar"><i style="width:${(100 * (1 - r.left / r.total)).toFixed(0)}%"></i><span>Raising a ${STRAINS[r.strain].name.toLowerCase()}: ${Math.ceil(r.left)}s left</span></div>`;
+  }
+  for (const [id, Q] of Object.entries(STRAINS)) {
+    h += `<div class="row card"><div><b>👑 ${Q.name}</b><div class="small muted">${Q.blurb} · ${dur(Q.time)}</div></div><div class="sp"></div>${btn('rear', `Raise ${cost(Q.cost)}`, { a: id, dis: !!s.yard.rearing || s.money < Q.cost })}</div>`;
+  }
+  if (s.yard.queens.length) {
+    h += '<h3>Ready queens</h3>';
+    s.yard.queens.forEach((q, i) => {
+      const targets = S.hivesIn(s, ui.meadow).filter((x) => x.queen !== q);
+      h += `<div class="card"><b>👑 ${STRAINS[q].name}</b> <span class="small muted">install in a hive in ${MEADOWS[ui.meadow].name}:</span><div class="row btns wrap">${targets.map((x) => btn('install', `Hive ${x.id}${x.queen ? ` (${STRAINS[x.queen].name.split(' ')[0]})` : ''}`, { a: i, b: x.id, cls: 'mini' })).join('')}</div></div>`;
+    });
+  }
+  return h;
+}
+
+function goalsTab() {
+  let h = '<h3>Goals</h3><ol class="goals">';
+  GOALS.forEach((gl, i) => { h += `<li class="${i < s.goal ? 'done' : i === s.goal ? 'now' : ''}">${i < s.goal ? '✔ ' : ''}${esc(gl.text)}</li>`; });
+  h += `</ol><h3>Achievements ${Object.keys(s.ach).length}/${ACHIEVEMENTS.length}</h3><div class="achs">`;
+  for (const a of ACHIEVEMENTS) h += `<div class="ach ${s.ach[a.id] != null ? 'got' : ''}"><b>${s.ach[a.id] != null ? '🏆' : '🔒'} ${a.name}</b><span>${a.blurb}</span></div>`;
+  const st = s.stats;
+  h += `</div><h3>Records</h3><p class="small">Honey harvested ${lb(st.harvested)} · coins earned ${coins(st.earned)} · ${fmt(st.jars)} jars, ${fmt(st.candles)} candles, ${fmt(st.mead)} mead · ${st.goodWinters || 0} good winters · ${Object.keys(st.kinds).length}/12 honeys · played ${dur(s.t)} of game time</p>
+    <p class="small muted">Keys: Space pauses, M mutes, H harvests all, S sells everything. Saves in this browser.</p>${btn('reset', 'Start a new apiary', { cls: 'mini red' })}`;
+  return h;
+}
+
+const TABS = [['hives', 'Hives'], ['meadow', 'Meadow'], ['stall', 'Stall'], ['shop', 'Shop'], ['yard', 'Queens'], ['goals', 'Goals']];
+function renderPanel(force) {
+  if (!s) return;
+  if (ui.pointerDown && !force) return;
+  const t = TABS.map(([id, label]) => `<button data-act="tab" data-a="${id}" class="${ui.tab === id ? 'on' : ''}">${label}${id === 'hives' && S.hivesIn(s, ui.meadow).some((h) => h.mites || h.starving) ? ' !' : ''}${id === 'yard' && s.yard.queens.length ? ' •' : ''}</button>`).join('');
+  if (tabs.innerHTML !== t) tabs.innerHTML = t;
+  const body = { hives: hivesTab, meadow: meadowTab, stall: stallTab, shop: shopTab, yard: yardTab, goals: goalsTab }[ui.tab]();
+  if (body !== ui.panelHtml) {
+    const y = panel.scrollTop;
+    panel.innerHTML = body;
+    panel.scrollTop = y;
+    ui.panelHtml = body;
+  }
+  ui.dirty = false;
+}
+
+// ---------- input ----------
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  act(b.dataset.act, b.dataset.a, b.dataset.b, b);
+  renderPanel(true);
+});
+panel.addEventListener('pointerdown', () => { ui.pointerDown = true; });
+window.addEventListener('pointerup', () => { setTimeout(() => { ui.pointerDown = false; }, 50); });
+window.addEventListener('pointercancel', () => { ui.pointerDown = false; });
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (!s || !L) return;
+  const r = canvas.getBoundingClientRect();
+  const k = Math.min(r.width / W, r.height / H);
+  const ox = (r.width - W * k) / 2;
+  const oy = (r.height - H * k) / 2;
+  const x = (e.clientX - r.left - ox) / k;
+  const y = (e.clientY - r.top - oy) / k;
+  const hit = hitTest(s, ui.meadow, L, ui, x, y);
+  if (!hit) return;
+  if (hit.kind === 'swarm') act('swarm');
+  if (hit.kind === 'plot') { act('plot', hit.i); }
+  if (hit.kind === 'hive') {
+    const h = s.hives.find((x2) => x2.id === hit.id);
+    ui.sel = hit.id;
+    if (ui.tab !== 'hives') ui.tab = 'hives';
+    if (S.hiveHoney(h) >= 0.05) act('harvest', hit.id);
+    else { ui.dirty = true; toast(`Hive ${hit.id}: ${fmt(h.pop)} bees, still filling.`); }
+  }
+  renderPanel(true);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (!s || e.target.closest('input,textarea')) return;
+  if (e.key === ' ') { e.preventDefault(); act('pause'); }
+  else if (e.key === 'm' || e.key === 'M') act('mute');
+  else if (e.key === 'h' || e.key === 'H') act('harvestAll');
+  else if (e.key === 's' || e.key === 'S') act('sellAll');
+});
+
+$('#start').addEventListener('click', startNew);
+$('#continue').addEventListener('click', () => { $('#title').classList.add('hidden'); });
+$('#offline-ok').addEventListener('click', () => $('#offline').classList.add('hidden'));
+$('#paused').addEventListener('click', () => act('pause'));
+
+// ---------- loop ----------
+let last = performance.now();
+let acc = 0;
+let saveT = 0;
+let panelT = 0;
+function frame(now) {
+  let dt = (now - last) / 1000;
+  last = now;
+  if (s && !paused && $('#title').classList.contains('hidden')) {
+    if (dt > 5) {
+      // The tab was asleep: count it like time away.
+      catchUp(dt, dt > 60);
+      dt = 0;
+    }
+    acc += Math.min(dt, 1);
+    while (acc >= 0.25) {
+      notes(S.step(s, 0.25));
+      acc -= 0.25;
+    }
+    saveT += dt;
+    if (saveT > 5) { save(); saveT = 0; }
+  }
+  if (s) {
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(r.width * dpr) || canvas.height !== Math.round(r.height * dpr)) fitCanvas();
+    const k = Math.min(canvas.width / W, canvas.height / H);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = '#fdf6e3';
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.setTransform(k, 0, 0, k, (canvas.width - W * k) / 2, (canvas.height - H * k) / 2);
+    if (!s.meadows[ui.meadow]) ui.meadow = 'home';
+    L = draw(g, s, ui.meadow, ui, now);
+    panelT += dt;
+    if (panelT > 0.4 || ui.dirty) { updateTop(); renderPanel(); panelT = 0; }
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- boot ----------
+if (s) {
+  paused = !!s.paused;
+  if (paused) { $('#paused').classList.remove('hidden'); $('#pauseBtn').textContent = '▶'; }
+  else catchUp((Date.now() - (s.lastSeen || Date.now())) / 1000, true);
+  $('#title').classList.add('hidden');
+  save();
+} else showTitle();
+fitCanvas();
+updateTop();
+requestAnimationFrame(frame);
+window.addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// Debug and test handle.
+window.__bee = { get s() { return s; }, S, act, ui, save, fmt };

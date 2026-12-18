@@ -1,0 +1,106 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as S from '../src/sim.js';
+import { ACHIEVEMENTS, FLOWERS, GOALS, SEASON_LEN } from '../src/data.js';
+
+const run = (s, sec) => { for (let i = 0; i < sec; i += 1) S.step(s, 1); };
+
+test('a new game makes honey within the first minute and it sells', () => {
+  const s = S.newGame(1, 0);
+  run(s, 30);
+  const got = S.harvest(s, 1);
+  assert.ok(got > 1, `harvested ${got}`);
+  const v = S.sellAll(s);
+  assert.ok(v > 5, `sold for ${v}`);
+  S.checkAchievements(s);
+  assert.equal(s.goal >= 1, true);
+});
+
+test('honey takes the mix of the flowers in bloom', () => {
+  const s = S.newGame(2, 0);
+  run(s, 60);
+  const h = s.hives[0];
+  assert.ok(h.honey.dandelion > 0 && h.honey.clover > 0);
+  assert.ok(h.honey.clover > h.honey.dandelion, 'clover gives more nectar');
+});
+
+test('variety bonus rewards more kinds of flower in bloom', () => {
+  assert.equal(S.varietyBonus(1), 1);
+  assert.ok(Math.abs(S.varietyBonus(3) - 1.3) < 1e-9);
+  assert.equal(S.varietyBonus(12), S.varietyBonus(6));
+});
+
+test('winter eats stores; a fed hive survives and an empty one starves', () => {
+  const s = S.newGame(3, 0);
+  S.buildHive(Object.assign(s, { money: 1e6 }), 'home');
+  s.t = SEASON_LEN * 3; // start of winter
+  const [a, b] = s.hives;
+  a.honey = { clover: 40 }; a.feed = 0;
+  b.honey = {}; b.feed = 0;
+  run(s, SEASON_LEN - 1);
+  assert.equal(a.starving, false);
+  assert.ok(S.hiveHoney(a) < 40);
+  assert.equal(b.starving, true);
+  assert.equal(s.winterOk, false);
+  // Feeding syrup fixes it.
+  assert.ok(S.feedSyrup(s, b.id));
+  assert.ok(b.feed >= 10);
+});
+
+test('harvest in autumn leaves the winter reserve', () => {
+  const s = S.newGame(4, 0);
+  s.t = SEASON_LEN * 2 + 1;
+  const h = s.hives[0];
+  h.honey = { clover: 30 };
+  h.reserve = 20;
+  const got = S.harvest(s, h.id);
+  assert.ok(Math.abs(got - 10) < 1e-9);
+  assert.ok(Math.abs(S.hiveHoney(h) - 20) < 1e-9);
+});
+
+test('bench turns honey into jars worth more than bulk', () => {
+  const s = S.newGame(5, 0);
+  s.money = 1000;
+  S.buyUpgrade(s, 'labels');
+  s.stock.honey.clover = 5;
+  assert.equal(S.craft(s, 'jar', 'clover', 10), 5);
+  run(s, 20);
+  assert.equal(s.stock.jars.clover, 5);
+  assert.ok(S.productPrice(s, 'jar', 'clover') > S.honeyPrice(s, 'clover'));
+});
+
+test('offline progress is capped and reported', () => {
+  const s = S.newGame(6, 0);
+  const r = S.runOffline(s, 20 * 3600);
+  assert.equal(r.capped, true);
+  assert.equal(r.counted, 8 * 3600);
+  assert.ok(Math.abs(s.t - 8 * 3600) < 1e-6);
+});
+
+test('old or partial saves load', () => {
+  const s = S.newGame(7, 0);
+  const old = JSON.parse(JSON.stringify(s));
+  delete old.stats.kinds; delete old.yard; delete old.events; delete old.hives[0].feed; old.v = 0;
+  const m = S.migrate(old);
+  assert.ok(m && m.yard && m.events && m.stats.kinds);
+  assert.equal(m.hives[0].feed, 12);
+  run(m, 10);
+  assert.equal(S.migrate(null), null);
+  assert.equal(S.migrate({ junk: 1 }), null);
+});
+
+test('content counts: 12 flowers, 20 goals, at least 15 achievements', () => {
+  assert.equal(Object.keys(FLOWERS).length, 12);
+  assert.equal(GOALS.length, 20);
+  assert.ok(ACHIEVEMENTS.length >= 15);
+});
+
+test('every action spends money correctly and refuses when broke', () => {
+  const s = S.newGame(8, 0);
+  s.money = 0;
+  assert.equal(S.buildHive(s, 'home'), false);
+  assert.equal(S.buyUpgrade(s, 'labels'), false);
+  s.money = 100;
+  assert.equal(S.buildHive(s, 'home'), true);
+  assert.equal(s.money, 40);
+});

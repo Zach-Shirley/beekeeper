@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beekeeper</title>
+<meta name="description" content="A calm idle game: tend hives, plant flowers for different honeys, and sell at your market stall.">
+<meta name="theme-color" content="#f5c242">
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand">🐝 <b>Beekeeper</b></div>
+  <div id="money" title="Coins">0¢</div>
+  <div class="seasonbox"><span id="season"></span> <span id="weather"></span><div class="track"><i id="seasonBar"></i></div></div>
+  <button id="pauseBtn" data-act="pause" aria-label="Pause">❚❚</button>
+  <button id="muteBtn" data-act="mute" aria-label="Mute">🔊</button>
+</header>
+<main>
+  <section id="scene">
+    <div id="goal"></div>
+    <div id="meadows"></div>
+    <canvas id="meadow" aria-label="The meadow: tap a hive to harvest, tap a plot to sow"></canvas>
+    <div id="toasts" aria-live="polite"></div>
+  </section>
+  <section id="side">
+    <nav id="tabs"></nav>
+    <div id="panel"></div>
+  </section>
+</main>
+
+<div id="title" class="overlay hidden">
+  <div class="dialog">
+    <h1>🐝 Beekeeper</h1>
+    <p>Keep bees in a quiet meadow. Sow flowers, and each kind gives its own honey. Harvest, then sell at your stall or turn it into jars, candles and mead.</p>
+    <p class="small">Through the seasons: spring growth, summer plenty, an autumn harvest and a winter your bees must live through. It keeps going while you're away (up to 8 hours).</p>
+    <button id="start" class="big gold">Start your apiary</button>
+    <button id="continue" class="big" hidden>Continue</button>
+  </div>
+</div>
+<div id="offline" class="overlay hidden">
+  <div class="dialog">
+    <h2>While you were away</h2>
+    <div id="offline-body"></div>
+    <button id="offline-ok" class="big gold">Back to the bees</button>
+  </div>
+</div>
+<div id="paused" class="overlay hidden"><div class="dialog"><h2>Paused</h2><p>The bees wait for you. Tap to carry on.</p></div></div>
+
+<script type="module" src="src/game.js"></script>
+</body>
+</html>
