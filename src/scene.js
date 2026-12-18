@@ -89,7 +89,7 @@ function drawHive(g, h, x, y, full, sel, tsec) {
   g.fillStyle = frac > 0.95 ? '#f0a020' : '#f5c242';
   g.fillRect(x + bw / 2 + 4, baseY - 4 - 40 * frac, 6, 40 * frac);
   if (h.queen) {
-    g.fillStyle = h.queen === 'royal' ? '#8a4fd1' : '#d4a017';
+    g.fillStyle = h.queen === 'royal' || h.queen === 'crown' ? '#8a4fd1' : ['black', 'ligurian', 'waxer', 'calm'].includes(h.queen) ? '#2f8f83' : '#d4a017';
     crown(g, x, top - 22);
   }
   if (h.mites) badge(g, x - bw / 2 - 2, top + 6, '#c0392b', '!');

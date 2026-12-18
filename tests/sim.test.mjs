@@ -274,3 +274,29 @@ test('the warrant target rises with favour, and stars scale with it', () => {
   assert.equal(g.warrantNeed, S.warrantNeed(s));
   assert.ok(S.nextStarAt(s) >= S.warrantNeed(s) * 10 - 1);
 });
+
+test('heritage breeds unlock across runs and wait in the next apiary', async () => {
+  const { GOALS, FAVOUR, STRAINS } = await import('../src/data.js');
+  let s = S.newGame(20, 0);
+  s.money = 1e9;
+  S.buyUpgrade(s, 'yard');
+  assert.equal(S.rearQueen(s, 'black'), false, 'locked before any sale');
+  s.goal = GOALS.length;
+  s.stats.earned = 121 * FAVOUR.per; // +11 favour
+  s = S.sellApiary(s, 0);
+  assert.deepEqual(Object.keys(s.breeds).sort(), ['black', 'ligurian']);
+  assert.deepEqual([...s.yard.queens].sort(), ['black', 'ligurian']);
+  // queens can be installed before the yard is bought
+  assert.ok(S.installQueen(s, 0, s.hives[0].id));
+  const h = s.hives[0];
+  assert.ok(S.forageMult(h) > 1);
+  // wax trait
+  s.yard.queens = ['waxer']; s.breeds.waxer = true;
+  const w0 = (() => { const t = S.newGame(1, 0); t.hives[0].honey = { clover: 20 }; S.harvest(t, t.hives[0].id); return t.stock.wax; })();
+  S.installQueen(s, 0, h.id);
+  h.honey = { clover: 20 };
+  S.harvest(s, h.id);
+  assert.ok(Math.abs(s.stock.wax / w0 - STRAINS.waxer.wax) < 1e-9);
+  const back = S.migrate(JSON.parse(JSON.stringify(s)));
+  assert.ok(back.breeds.black && back.breeds.waxer);
+});

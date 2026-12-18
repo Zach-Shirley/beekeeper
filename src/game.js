@@ -1,5 +1,5 @@
 // Beekeeper UI: loop, saving, offline progress and the panel tabs.
-import { ACHIEVEMENTS, FLOWERS, FLOWER_IDS, GOALS, HIVE, LINES, MEADOWS, MEADOW_IDS, PRODUCTS, SAVE_KEY, SEASON_LEN, SEASON_NAMES, STRAINS, UPGRADES, WAX_PRICE } from './data.js';
+import { ACHIEVEMENTS, BREED_UNLOCKS, FLOWERS, FLOWER_IDS, GOALS, HIVE, LINES, MEADOWS, MEADOW_IDS, PRODUCTS, SAVE_KEY, SEASON_LEN, SEASON_NAMES, STRAINS, UPGRADES, WAX_PRICE } from './data.js';
 import * as S from './sim.js';
 import { draw, hitTest, setSize, W, H } from './scene.js';
 import { muted, setMuted, sfx } from './audio.js';
@@ -173,14 +173,14 @@ function act(name, arg, arg2, ev) {
       if (!g) { ok = false; break; }
       const f0 = s.favour || 0;
       const lose = [`${s.hives.length} hives`, `${Object.keys(s.meadows).length - 1} extra meadow${Object.keys(s.meadows).length === 2 ? '' : 's'}${s.meadows.royal ? ' (Royal Garden included)' : ''}`, 'all shop upgrades', 'queens', `${coins(s.money)} in hand`, S.stars(s) ? `${S.stars(s)} warrant star${S.stars(s) > 1 ? 's' : ''}` : null].filter(Boolean).join(', ');
-      if (!confirm(`Sell the apiary for +${g} royal favour?\n\nPrices ×${(1 + f0 * 0.1).toFixed(1)} → ×${(1 + (f0 + g) * 0.1).toFixed(1)}, flowers ×${(1 + f0 * 0.05).toFixed(2)} → ×${(1 + (f0 + g) * 0.05).toFixed(2)}, for good.\n\nYou give up: ${lose}. You start again with one hive in the Home Meadow and replay the goals.\nYou keep: royal favour, achievements and records.`)) break;
+      if (!confirm(`Sell the apiary for +${g} royal favour?\n\nPrices ×${(1 + f0 * 0.1).toFixed(1)} → ×${(1 + (f0 + g) * 0.1).toFixed(1)}, flowers ×${(1 + f0 * 0.05).toFixed(2)} → ×${(1 + (f0 + g) * 0.05).toFixed(2)}, for good.\n\nYou give up: ${lose}. You start again with one hive in the Home Meadow and replay the goals.\nYou keep: royal favour, achievements, records and heritage breeds (one queen of each comes with the new apiary).`)) break;
       const old = s;
       s = S.sellApiary(s);
       ui.meadow = 'home'; ui.sel = null; ui.tab = 'hives'; ui.earnHist = [];
       save();
       sfx.ach();
       $('#offline h2').textContent = 'Apiary sold';
-      $('#offline-body').innerHTML = `<p>👑 <b>+${g} royal favour</b>, ${s.favour} in all.</p><p>Every price is now ×${(1 + s.favour * 0.1).toFixed(1)} and every flower gives ×${(1 + s.favour * 0.05).toFixed(2)} nectar, for good.</p><p class="small">That run earned ${coins(old.stats.earned)}${old.warrantAt != null ? ` and reached the warrant in ${dur(old.warrantAt)}` : ''}. A fresh hive waits in the Home Meadow.</p>`;
+      $('#offline-body').innerHTML = `<p>👑 <b>+${g} royal favour</b>, ${s.favour} in all.</p><p>Every price is now ×${(1 + s.favour * 0.1).toFixed(1)} and every flower gives ×${(1 + s.favour * 0.05).toFixed(2)} nectar, for good.</p><p class="small">That run earned ${coins(old.stats.earned)}${old.warrantAt != null ? ` and reached the warrant in ${dur(old.warrantAt)}` : ''}. A fresh hive waits in the Home Meadow.</p>${s.yard.queens.length ? `<p>🧬 Waiting in the Queens tab: ${s.yard.queens.map((q) => STRAINS[q].name).join(', ')}.</p>` : ''}${Object.keys(s.breeds).filter((b) => !old.breeds?.[b]).map((b) => `<p><b>New heritage breed: ${STRAINS[b].name}</b> (${STRAINS[b].blurb.toLowerCase()}).</p>`).join('')}`;
       $('#offline-ok').textContent = 'Start the new apiary';
       $('#offline').classList.remove('hidden');
       break;
@@ -215,6 +215,7 @@ function notes(list) {
     if (n.kind === 'season') toast(seasonLine(n.season));
     if (n.kind === 'rain') toast('🌧 Rain shower: the bees stay home for a while.');
     if (n.kind === 'frost') toast(S.lvl(s, 'wraps') ? '🥶 Hard frost. Your winter wraps keep the hives snug.' : s.t < 600 ? '🥶 A light frost: the bees burn a little more food. Later winters bite harder; winter wraps in the Shop help.' : '🥶 Hard frost: hives burn 50% more food for a while. Check winter food in the Hives tab.');
+    if (n.kind === 'breed') { sfx.ach(); toast(`🧬 Heritage breed unlocked: <b>${esc(n.name)}</b>. See the Queens tab.`, 'gold'); }
     if (n.kind === 'star') { sfx.ach(); toast(`⭐ Warrant star ${n.n}! Every stall price is now 10% higher.`, 'gold'); }
     if (n.kind === 'heat') toast('☀️ Warm spell: flowers give more nectar.');
     if (n.kind === 'mites') toast(`🪲 Mites in hive ${n.hive}. Treat them in the Hives tab.`, 'red');
@@ -436,22 +437,29 @@ function shopTab() {
 }
 
 function yardTab() {
-  if (!S.lvl(s, 'yard')) return '<p class="hint">Buy the <b>Queen-rearing yard</b> in the shop to raise queens with special traits.</p>';
-  let h = '<p class="hint">Raise one queen at a time, then give her to a hive. A replaced queen comes back to the yard.</p>';
+  const yard = S.lvl(s, 'yard');
+  let h = yard ? '<p class="hint">Raise one queen at a time, then give her to a hive. A replaced queen comes back to the yard.</p>'
+    : '<p class="hint">Your heritage queens arrived with the new apiary: give each one to a hive. Buy the <b>Queen-rearing yard</b> in the shop to raise more.</p>';
   if (s.yard.rearing) {
     const r = s.yard.rearing;
     h += `<div class="bar"><i style="width:${(100 * (1 - r.left / r.total)).toFixed(0)}%"></i><span>Raising a ${STRAINS[r.strain].name.toLowerCase()}: ${Math.ceil(r.left)}s left</span></div>`;
   }
-  for (const [id, Q] of Object.entries(STRAINS)) {
-    h += `<div class="row card"><div><b>👑 ${Q.name}</b><div class="small muted">${Q.blurb} · ${dur(Q.time)}</div></div><div class="sp"></div>${btn('rear', `Raise ${cost(Q.cost)}`, { a: id, dis: !!s.yard.rearing || s.money < Q.cost })}</div>`;
-  }
+  const row = (id, Q) => (S.canRear(s, id)
+    ? `<div class="row card"><div><b>${Q.heritage ? '🧬' : '👑'} ${Q.name}</b><div class="small muted">${Q.blurb} · ${dur(Q.time)}</div></div><div class="sp"></div>${yard ? btn('rear', `Raise ${cost(Q.cost)}`, { a: id, dis: !!s.yard.rearing || s.money < Q.cost }) : ''}</div>`
+    : `<div class="row card done"><div><b>🔒 ${Q.name}</b><div class="small muted">${Q.blurb}. Unlock for good: ${BREED_UNLOCKS[id].text.toLowerCase()}.</div></div></div>`);
   if (s.yard.queens.length) {
     h += '<h3>Ready queens</h3>';
+    const noQueen = s.hives.filter((x) => !x.queen).length;
+    if (s.yard.queens.length > noQueen) h += `<p class="small muted">${noQueen ? `Only ${noQueen} hive${noQueen === 1 ? ' is' : 's are'} without a queen` : 'Every hive already has a queen'}. The rest wait here until you build more hives, or you can swap one in (the old queen comes back to the yard).</p>`;
     s.yard.queens.forEach((q, i) => {
-      const targets = S.hivesIn(s, ui.meadow).filter((x) => x.queen !== q);
-      h += `<div class="card"><b>👑 ${STRAINS[q].name}</b> <span class="small muted">install in a hive in ${MEADOWS[ui.meadow].name}:</span><div class="row btns wrap">${targets.map((x) => btn('install', `Hive ${x.id}${x.queen ? ` (${STRAINS[x.queen].name.split(' ')[0]})` : ''}`, { a: i, b: x.id, cls: 'mini' })).join('')}</div></div>`;
+      const targets = s.hives.filter((x) => x.queen !== q);
+      const many = Object.keys(s.meadows).length > 1;
+      h += `<div class="card"><b>${STRAINS[q].heritage ? '🧬' : '👑'} ${STRAINS[q].name}</b> <span class="small muted">${STRAINS[q].blurb.toLowerCase()}. Install in:</span><div class="row btns wrap">${targets.map((x) => btn('install', `Hive ${x.id}${many ? ` · ${MEADOWS[x.meadow].name.split(' ')[0]}` : ''}${x.queen ? ` (${STRAINS[x.queen].name.split(' ')[0]})` : ''}`, { a: i, b: x.id, cls: 'mini' })).join('')}</div></div>`;
     });
   }
+  if (yard) for (const [id, Q] of Object.entries(STRAINS)) if (!Q.heritage) h += row(id, Q);
+  h += '<h3>Heritage breeds</h3><p class="small muted">Unlocked across runs and kept for good. Each new apiary starts with one queen of every unlocked breed.</p>';
+  for (const [id, Q] of Object.entries(STRAINS)) if (Q.heritage) h += row(id, Q);
   return h;
 }
 
@@ -483,7 +491,7 @@ const shapeOf = (x) => x.replace(/[\d.,]+/g, '#').replace(/[KMBT]?¢/g, '¢');
 function renderPanel(force, hold = false) {
   if (!s) return;
   if (ui.pointerDown && !force) return;
-  const t = TABS.filter(([id]) => id !== 'yard' || S.lvl(s, 'yard')).map(([id, label]) => `<button data-act="tab" data-a="${id}" class="${ui.tab === id ? 'on' : ''}">${label}${id === 'hives' && S.hivesIn(s, ui.meadow).some((h) => h.mites || h.starving) ? ' !' : ''}${id === 'yard' && s.yard.queens.length ? ' •' : ''}${id === 'stall' && s.orders.length ? ` <span class="badge${s.orders.some((o) => S.orderHave(s, o) >= o.n - 1e-9) ? ' ready' : ''}">${s.orders.length}</span>` : ''}</button>`).join('');
+  const t = TABS.filter(([id]) => id !== 'yard' || S.lvl(s, 'yard') || s.yard.queens.length || s.runs).map(([id, label]) => `<button data-act="tab" data-a="${id}" class="${ui.tab === id ? 'on' : ''}">${label}${id === 'hives' && S.hivesIn(s, ui.meadow).some((h) => h.mites || h.starving) ? ' !' : ''}${id === 'yard' && s.yard.queens.length ? ' •' : ''}${id === 'stall' && s.orders.length ? ` <span class="badge${s.orders.some((o) => S.orderHave(s, o) >= o.n - 1e-9) ? ' ready' : ''}">${s.orders.length}</span>` : ''}</button>`).join('');
   if (tabs.innerHTML !== t) tabs.innerHTML = t;
   const body = { hives: hivesTab, meadow: meadowTab, stall: stallTab, shop: shopTab, yard: yardTab, goals: goalsTab }[ui.tab]();
   if (body !== ui.panelHtml) {
@@ -491,7 +499,8 @@ function renderPanel(force, hold = false) {
     // updates that change numbers in place; ones that add, remove or reword rows wait for the hold to end.
     if (hold && !force && shapeOf(body) !== shapeOf(ui.panelHtml || '')) return;
     const y = panel.scrollTop;
-    if (shapeOf(body) !== shapeOf(ui.panelHtml || '')) ui.reflowAt = performance.now();
+    // Only rows moving on their own (not in answer to the player's tap) arm the double-tap guard.
+    if (!force && shapeOf(body) !== shapeOf(ui.panelHtml || '')) ui.reflowAt = performance.now();
     panel.innerHTML = body;
     panel.scrollTop = y;
     ui.panelHtml = body;

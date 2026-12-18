@@ -97,7 +97,8 @@ main { display: flex; flex-direction: column; }
   button { min-height: 44px; }
   button.mini { min-height: 36px; }
   #tabs { gap: 3px; padding: 6px 6px 0; }
-  #tabs button { padding: 6px 9px; font-size: 14px; }
+  #tabs button { padding: 6px 9px; font-size: 14px; flex: 1 1 auto; min-width: 0; }
+  #tabs:has(button:nth-child(6)) button { padding: 6px 5px; font-size: 13px; }
   #top > button { width: 44px; height: 44px; }
 }
 @media (max-width: 420px) {

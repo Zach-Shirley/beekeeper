@@ -113,6 +113,22 @@ export const STRAINS = {
   dark: { name: 'Dark queen', blurb: 'Eats 45% less in winter, loses fewer bees', cost: 2500, time: 120, winter: 0.55 },
   gentle: { name: 'Gentle queen', blurb: 'Colony grows 40% bigger', cost: 4000, time: 150, cap: 1.4 },
   royal: { name: 'Royal queen', blurb: 'All three, a little less of each', cost: 400000, time: 300, forage: 1.2, winter: 0.7, cap: 1.25 },
+  // Heritage breeds: unlocked for good by milestones across runs (see BREED_UNLOCKS). Every new run starts
+  // with one queen of each unlocked breed waiting in the yard.
+  black: { heritage: true, name: 'Mountain Black queen', blurb: 'Eats 55% less in winter, forages 15% more', cost: 20000, time: 150, winter: 0.45, forage: 1.15 },
+  ligurian: { heritage: true, name: 'Ligurian Gold queen', blurb: 'Forages 45% more, colony 20% bigger', cost: 150000, time: 180, forage: 1.45, cap: 1.2 },
+  waxer: { heritage: true, name: 'Wax-maker queen', blurb: 'Twice the wax at every harvest, forages 20% more', cost: 60000, time: 150, wax: 2, forage: 1.2 },
+  calm: { heritage: true, name: 'Carpathian Calm queen', blurb: 'Colony 60% bigger, never swarms, forages 15% more', cost: 2000000, time: 240, cap: 1.6, forage: 1.15, noSwarm: true },
+  crown: { heritage: true, name: 'Crown-line queen', blurb: 'Forages 60% more, colony 50% bigger, eats half in winter, 1.5× wax', cost: 30000000, time: 300, forage: 1.6, cap: 1.5, winter: 0.5, wax: 1.5 },
+};
+
+/** How each heritage breed is unlocked; `s` is the state of the current run (favour and runs carry over). */
+export const BREED_UNLOCKS = {
+  black: { text: 'Sell the apiary once', test: (s) => (s.runs || 0) >= 1 },
+  ligurian: { text: 'Hold 10 royal favour', test: (s) => (s.favour || 0) >= 10 },
+  waxer: { text: 'Sell the apiary three times', test: (s) => (s.runs || 0) >= 3 },
+  calm: { text: 'Hold 20 royal favour', test: (s) => (s.favour || 0) >= 20 },
+  crown: { text: 'Hold 40 royal favour', test: (s) => (s.favour || 0) >= 40 },
 };
 
 /**
@@ -171,6 +187,9 @@ export const ACHIEVEMENTS = [
   { id: 'earn100m', name: 'Royal warrant', blurb: 'Earn 100,000,000 coins in total.' },
   { id: 'storm', name: 'Weathered', blurb: 'Ride out 10 rain showers.' },
   { id: 'royalGarden', name: 'By appointment', blurb: 'Open the Royal Garden.' },
+  { id: 'breed1', name: 'Heritage line', blurb: 'Unlock a heritage bee breed.' },
+  { id: 'breedAll', name: 'Studbook', blurb: 'Unlock all five heritage breeds.' },
+  { id: 'crownHive', name: 'Crowned', blurb: 'Install a Crown-line queen.' },
   { id: 'prestige1', name: 'A fresh start', blurb: 'Sell your apiary for royal favour.' },
   { id: 'prestige3', name: 'Old hand', blurb: 'Sell your apiary three times.' },
   { id: 'favour20', name: 'Royal favourite', blurb: 'Hold 20 points of royal favour.' },

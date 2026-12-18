@@ -1,7 +1,7 @@
 // Beekeeper simulation. Pure functions over a plain JSON state, so it can be saved,
 // tested in Node and driven by the balance bot (tools/arc.mjs).
 import {
-  ACHIEVEMENTS, BEE, CUSTOMERS, FAVOUR, ORDERS, STARS, DEFAULT_RESERVE, FLOWERS, FLOWER_IDS, GOALS, HIVE, MEADOWS, MEADOW_IDS, OFFLINE_CAP_H,
+  ACHIEVEMENTS, BEE, BREED_UNLOCKS, CUSTOMERS, FAVOUR, ORDERS, STARS, DEFAULT_RESERVE, FLOWERS, FLOWER_IDS, GOALS, HIVE, MEADOWS, MEADOW_IDS, OFFLINE_CAP_H,
   HONEY_SEASON, LINES, PRODUCTS, SAVE_VERSION, SYRUP, SEASONS, SEASON_LEN, STRAINS, UPGRADES, WAX_PER_LB, WAX_PRICE, YEAR_LEN,
 } from './data.js';
 
@@ -36,7 +36,7 @@ export function newGame(seed = (Math.random() * 2 ** 31) | 0, now = Date.now()) 
     winterOk: true,
     ach: {}, goal: 0, swarm: null, log: [],
     orders: [], nextOrder: ORDERS.first,
-    favour: 0, runs: 0, life: { earned: 0 },
+    favour: 0, runs: 0, life: { earned: 0 }, breeds: {},
   };
   s.meadows.home.plots[0] = { f: 'dandelion' };
   s.meadows.home.plots[1] = { f: 'clover' };
@@ -60,6 +60,7 @@ export function migrate(raw) {
   s.nextOrder = raw.nextOrder ?? s.t + ORDERS.first;
   s.hives = raw.hives.map((h) => ({ ...newHive(h.id, h.meadow || 'home'), ...h }));
   s.life = { ...base.life, ...(raw.life || {}) };
+  s.breeds = { ...(raw.breeds || {}) };
   s.v = SAVE_VERSION;
   return s;
 }
@@ -85,6 +86,15 @@ export const favourPrice = (s) => 1 + FAVOUR.price * (s.favour || 0);
 export const favourForage = (s) => 1 + FAVOUR.forage * (s.favour || 0);
 export const signMult = (s) => 1.15 ** lvl(s, 'sign') * STARS.bonus ** stars(s) * favourPrice(s);
 
+/** Unlock any heritage breeds whose milestone is met; returns the new ones. */
+export function unlockBreeds(s) {
+  s.breeds = s.breeds || {};
+  const got = [];
+  for (const [id, B] of Object.entries(BREED_UNLOCKS)) if (!s.breeds[id] && B.test(s)) { s.breeds[id] = true; got.push(id); }
+  return got;
+}
+export const canRear = (s, strain) => !!STRAINS[strain] && (!STRAINS[strain].heritage || !!(s.breeds || {})[strain]);
+
 /** Favour that selling the apiary would give now (only after the royal warrant). */
 export function favourGain(s) {
   if (s.goal < GOALS.length) return 0;
@@ -101,6 +111,10 @@ export function sellApiary(s, now = Date.now()) {
   n.ach = { ...s.ach };
   n.life = { earned: (s.life?.earned || 0) + s.stats.earned, bestRun: Math.min(s.life?.bestRun ?? Infinity, s.warrantAt ?? s.t) };
   n.starsSeen = 0;
+  n.breeds = { ...(s.breeds || {}) };
+  unlockBreeds(n);
+  // Every unlocked heritage breed sends one queen to the new apiary's yard.
+  n.yard.queens = Object.keys(n.breeds);
   return n;
 }
 /** Can flower f grow in meadow m? The Royal Garden takes every flower. */
@@ -347,7 +361,7 @@ function rollEvent(s) {
     log(s, `Wasps robbed hive ${hive.id} of ${lost.toFixed(1)} lb of honey.`);
     notes.push({ kind: 'wasps', hive: hive.id });
   } else if (season === 'spring' || season === 'summer') {
-    const big = s.hives.filter((h) => h.pop > popCap(h) * 0.85);
+    const big = s.hives.filter((h) => h.pop > popCap(h) * 0.85 && !(h.queen && STRAINS[h.queen].noSwarm));
     if (big.length && !s.swarm) {
       const h = big[Math.floor(rand(s) * big.length)];
       s.swarm = { hive: h.id, meadow: h.meadow, until: s.t + 45 };
@@ -422,7 +436,7 @@ export function harvest(s, id) {
     s.stock.honey[k] = (s.stock.honey[k] || 0) + part;
     s.stats.kinds[k] = true;
   }
-  s.stock.wax += take * WAX_PER_LB * (1 + 0.25 * lvl(s, 'smoker'));
+  s.stock.wax += take * WAX_PER_LB * (1 + 0.25 * lvl(s, 'smoker')) * (h.queen ? STRAINS[h.queen].wax || 1 : 1);
   s.stats.harvested += take;
   return take;
 }
@@ -763,7 +777,7 @@ export function catchSwarm(s) {
 
 export function rearQueen(s, strain) {
   const S = STRAINS[strain];
-  if (!lvl(s, 'yard') || s.yard.rearing || !S || s.money < S.cost) return false;
+  if (!lvl(s, 'yard') || s.yard.rearing || !S || !canRear(s, strain) || s.money < S.cost) return false;
   s.money -= S.cost;
   s.yard.rearing = { strain, left: S.time, total: S.time };
   return true;
@@ -778,6 +792,7 @@ export function installQueen(s, idx, hiveId) {
   h.queen = strain;
   s.stats.queens++;
   if (strain === 'royal') s.stats.royal++;
+  if (strain === 'crown') s.stats.crown = (s.stats.crown || 0) + 1;
   return true;
 }
 
@@ -819,6 +834,9 @@ const ACH_TESTS = {
   orchard: (s) => !!s.meadows.orchard,
   river: (s) => !!s.meadows.river,
   royalGarden: (s) => !!s.meadows.royal,
+  breed1: (s) => Object.keys(s.breeds || {}).length >= 1,
+  breedAll: (s) => Object.keys(s.breeds || {}).length >= Object.keys(BREED_UNLOCKS).length,
+  crownHive: (s) => (s.stats.crown || 0) >= 1,
   prestige1: (s) => (s.runs || 0) >= 1,
   prestige3: (s) => (s.runs || 0) >= 3,
   favour20: (s) => (s.favour || 0) >= 20,
@@ -844,6 +862,7 @@ export function checkAchievements(s) {
       notes.push({ kind: 'ach', id: a.id, name: a.name });
     }
   }
+  for (const id of unlockBreeds(s)) notes.push({ kind: 'breed', id, name: STRAINS[id].name });
   const st = stars(s);
   if (st > (s.starsSeen || 0)) { s.starsSeen = st; notes.push({ kind: 'star', n: st }); }
   const g = goalStats(s);

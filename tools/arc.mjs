@@ -13,6 +13,8 @@ const hours = +(process.argv[3] || 4);
 const style = process.argv[4] || 'active';
 const tick = style === 'lazy' ? 60 : 10; // how often the bot acts (s)
 
+const qScore = (q) => (STRAINS[q].forage || 1) * (STRAINS[q].cap || 1) * (1 + 0.1 * ((STRAINS[q].wax || 1) - 1));
+
 // Pick the flower for plot i: the best value that keeps the meadow's bloom spread across seasons.
 function bestFlower(s, m, i) {
   const plots = s.meadows[m].plots;
@@ -83,18 +85,22 @@ function act(s) {
     for (const m of MEADOW_IDS) if (!s.meadows[m]) { if (!MEADOWS[m].afterWarrant || s.goal >= GOALS.length) opts.push({ c: MEADOWS[m].cost, go: () => S.buyMeadow(s, m) }); break; }
     if (S.lvl(s, 'yard') && !s.yard.rearing) {
       const plain = s.hives.find((h) => !h.queen) || s.hives.find((h) => h.queen !== 'royal');
-      const strain = s.money > STRAINS.royal.cost * 6 ? 'royal' : 'golden';
-      if (plain && !(strain !== 'royal' && !s.hives.some((h) => !h.queen))) opts.push({ c: STRAINS[strain].cost, go: () => S.rearQueen(s, strain) });
+      // Rear the best queen it can comfortably afford (6x her cost), if some hive has a worse one.
+      const best = Object.keys(STRAINS).filter((q) => S.canRear(s, q) && (s.money > STRAINS[q].cost * 6 || q === 'golden')).sort((a, b) => qScore(b) - qScore(a))[0];
+      const worst = Math.min(...s.hives.map((h) => (h.queen ? qScore(h.queen) : 1)));
+      if (best && qScore(best) > worst) opts.push({ c: STRAINS[best].cost, go: () => S.rearQueen(s, best) });
     }
     opts.sort((a, b) => a.c - b.c);
     const o = opts.find((x) => x.c <= s.money);
     if (!o || !o.go()) break;
   }
-  while (s.yard.queens.length) {
-    const q = s.yard.queens[0];
-    const h = s.hives.find((x) => !x.queen) || s.hives.find((x) => q === 'royal' && x.queen !== 'royal');
-    if (!h) break;
-    S.installQueen(s, 0, h.id);
+  // Give each waiting queen to the hive with the weakest queen, if she is better.
+  for (let guard = 0; s.yard.queens.length && guard < 20; guard++) {
+    const qs = s.yard.queens;
+    const i = qs.reduce((bi, q, k) => (qScore(q) > qScore(qs[bi]) ? k : bi), 0);
+    const h = s.hives.reduce((w, x) => ((x.queen ? qScore(x.queen) : 1) < (w.queen ? qScore(w.queen) : 1) ? x : w), s.hives[0]);
+    if (!h || (h.queen ? qScore(h.queen) : 1) >= qScore(qs[i])) break;
+    S.installQueen(s, i, h.id);
   }
   // Keep the winter reserve sensible, and feed syrup to any hive short for winter.
   const se = S.seasonOf(s.t).id;
@@ -124,7 +130,7 @@ for (let seed = 1; seed <= seeds; seed++) {
       const rate = g / s.t;
       if (g > 0 && rate > peak) peak = rate;
       else if (g > 0 && rate < peak * 0.95) {
-        sales.push({ at: t, run: s.t, gain: g, favour: s.favour + g, warrant: goalsAt.at(-1)?.[1] });
+        sales.push({ at: t, run: s.t, gain: g, favour: s.favour + g, warrant: goalsAt.at(-1)?.[1], breeds: Object.keys(s.breeds || {}).length });
         s = S.sellApiary(s, 0);
         peak = 0;
         goalsAt.length = 0;
@@ -152,7 +158,7 @@ for (const r of results) console.log(`gain ${r.gain} stars ${r.stars} royal ${r.
 if (process.env.CHAIN) {
   for (const r of results) {
     console.log(`seed ${r.seed} sales:`);
-    for (const x of r.sales) console.log(`  sold at ${fmt(x.at)} total · run ${fmt(x.run)} (warrant at ${fmt(x.warrant)}) · +${x.gain} → ${x.favour} favour`);
+    for (const x of r.sales) console.log(`  sold at ${fmt(x.at)} total · run ${fmt(x.run)} (warrant at ${fmt(x.warrant)}) · +${x.gain} → ${x.favour} favour · ${x.breeds} breeds`);
     console.log(`  ${r.sales.length} sales; mean run ${fmt(r.sales.reduce((a, x) => a + x.run, 0) / Math.max(1, r.sales.length))}; shortest after the first 3: ${fmt(Math.min(...r.sales.slice(3).map((x) => x.run)))}`);
     console.log(`  then: goal ${r.goal}/${GOALS.length}, favour ${r.sales.at(-1)?.favour ?? 0}`);
   }
