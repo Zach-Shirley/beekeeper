@@ -51,6 +51,8 @@ Later runs, measured the same way (active bot, 3 seeds):
 | 12 | 1h26 |
 | 25 | 1h02 |
 
+With `CHAIN=1` the bot decides for itself, selling once its favour per hour of the run starts to fall (in practice 5–10 minutes after each warrant, for about +3). Over 14 hours (3 seeds) it sold 7 times: runs of 3h26, 2h31, 2h03, 1h41, 1h30, 1h18 and 1h10, ending with 21–24 favour.
+
 ## Development
 
 No build step: plain ES modules. `node tools/serve.mjs 5463 /play/beekeeper/` serves it under a hub-style path. `npm test` runs the simulation tests (Node 20+). `node tools/playtest.mjs <url>` runs a headless, muted smoke play at 375x812 touch and 1280x800, plus an old-save load (needs the `playwright` dev dependency).

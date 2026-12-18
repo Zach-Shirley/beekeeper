@@ -96,7 +96,7 @@ export function sellApiary(s, now = Date.now()) {
   n.favour = (s.favour || 0) + gain;
   n.runs = (s.runs || 0) + 1;
   n.ach = { ...s.ach };
-  n.life = { earned: (s.life?.earned || 0) + s.stats.earned, bestRun: Math.min(s.life?.bestRun ?? Infinity, s.t) };
+  n.life = { earned: (s.life?.earned || 0) + s.stats.earned, bestRun: Math.min(s.life?.bestRun ?? Infinity, s.warrantAt ?? s.t) };
   n.starsSeen = 0;
   return n;
 }
@@ -836,7 +836,7 @@ const ACH_TESTS = {
 export function checkAchievements(s) {
   const notes = [];
   for (const a of ACHIEVEMENTS) {
-    if (!s.ach[a.id] && ACH_TESTS[a.id](s)) {
+    if (s.ach[a.id] == null && ACH_TESTS[a.id](s)) {
       s.ach[a.id] = s.t;
       notes.push({ kind: 'ach', id: a.id, name: a.name });
     }
@@ -847,6 +847,7 @@ export function checkAchievements(s) {
   while (GOALS[s.goal] && GOALS[s.goal].test(g)) {
     notes.push({ kind: 'goal', text: GOALS[s.goal].text });
     s.goal++;
+    if (s.goal === GOALS.length && s.warrantAt == null) s.warrantAt = s.t;
   }
   return notes;
 }

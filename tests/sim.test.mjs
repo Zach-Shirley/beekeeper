@@ -245,3 +245,22 @@ test('selling the apiary: favour carries over and makes the next run richer', as
   assert.equal(back.favour, 3);
   assert.equal(back.life.earned, s.stats.earned);
 });
+
+test('achievements earned at time 0 of a new run fire once; best run is the warrant time', async () => {
+  const { GOALS, FAVOUR } = await import('../src/data.js');
+  const s = S.newGame(18, 0);
+  s.goal = GOALS.length - 1;
+  s.t = 4000;
+  s.stats.earned = 3e8;
+  s.money = 0;
+  S.checkAchievements(s); // completes the last goal
+  assert.equal(s.warrantAt, 4000);
+  s.t = 9000;
+  s.stats.earned = 16 * FAVOUR.per;
+  const n = S.sellApiary(s, 0);
+  assert.equal(n.life.bestRun, 4000);
+  const first = S.checkAchievements(n).filter((x) => x.kind === 'ach').map((x) => x.id);
+  assert.ok(first.includes('prestige1'));
+  const again = S.checkAchievements(n).filter((x) => x.kind === 'ach');
+  assert.equal(again.length, 0);
+});

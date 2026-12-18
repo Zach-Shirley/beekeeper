@@ -113,6 +113,7 @@ function catchUp(seconds, announce) {
   const full = s.hives.filter((h) => S.hiveHoney(h) >= S.hiveCap(h) * 0.95).length;
   if (full) notesOut.push(`🍯 ${full} hive${full > 1 ? 's are' : ' is'} full and waiting to be harvested.`);
   if (r.starved) notesOut.push(`❄ ${r.starved} hive${r.starved > 1 ? 's' : ''} ran short of food in winter. Feed syrup or keep a bigger reserve.`);
+  $('#offline h2').textContent = 'While you were away'; $('#offline-ok').textContent = 'Back to the bees';
   $('#offline-body').innerHTML = `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>` +
     (r.achs.length ? `<p>Achievements: ${r.achs.map(esc).join(', ')}</p>` : '') +
     notesOut.map((t) => `<p class="small">${t}</p>`).join('') +
@@ -170,12 +171,18 @@ function act(name, arg, arg2, ev) {
     case 'prestige': {
       const g = S.favourGain(s);
       if (!g) { ok = false; break; }
-      if (!confirm(`Sell the apiary for ${g} royal favour?\n\nYou start again with one hive in the Home Meadow. Favour (+10% on every price, +5% on every flower, per point), achievements and records carry over.`)) break;
+      const f0 = s.favour || 0;
+      const lose = [`${s.hives.length} hives`, `${Object.keys(s.meadows).length - 1} extra meadow${Object.keys(s.meadows).length === 2 ? '' : 's'}${s.meadows.royal ? ' (Royal Garden included)' : ''}`, 'all shop upgrades', 'queens', `${coins(s.money)} in hand`, S.stars(s) ? `${S.stars(s)} warrant star${S.stars(s) > 1 ? 's' : ''}` : null].filter(Boolean).join(', ');
+      if (!confirm(`Sell the apiary for +${g} royal favour?\n\nPrices ×${(1 + f0 * 0.1).toFixed(1)} → ×${(1 + (f0 + g) * 0.1).toFixed(1)}, flowers ×${(1 + f0 * 0.05).toFixed(2)} → ×${(1 + (f0 + g) * 0.05).toFixed(2)}, for good.\n\nYou give up: ${lose}. You start again with one hive in the Home Meadow and replay the goals.\nYou keep: royal favour, achievements and records.`)) break;
+      const old = s;
       s = S.sellApiary(s);
       ui.meadow = 'home'; ui.sel = null; ui.tab = 'hives'; ui.earnHist = [];
       save();
       sfx.ach();
-      toast(`👑 Apiary sold. You now hold ${s.favour} royal favour: prices +${Math.round(s.favour * 10)}%, flowers +${Math.round(s.favour * 5)}%.`, 'gold');
+      $('#offline h2').textContent = 'Apiary sold';
+      $('#offline-body').innerHTML = `<p>👑 <b>+${g} royal favour</b>, ${s.favour} in all.</p><p>Every price is now ×${(1 + s.favour * 0.1).toFixed(1)} and every flower gives ×${(1 + s.favour * 0.05).toFixed(2)} nectar, for good.</p><p class="small">That run earned ${coins(old.stats.earned)}${old.warrantAt != null ? ` and reached the warrant in ${dur(old.warrantAt)}` : ''}. A fresh hive waits in the Home Meadow.</p>`;
+      $('#offline-ok').textContent = 'Start the new apiary';
+      $('#offline').classList.remove('hidden');
       break;
     }
     case 'reset':
@@ -189,6 +196,7 @@ function act(name, arg, arg2, ev) {
   if (s) notes(S.checkAchievements(s));
   ui.dirty = true;
   updateTop();
+  if (s) renderPanel(true);
 }
 
 function togglePause() {
@@ -242,7 +250,7 @@ function updateTop() {
   $('#muteBtn').textContent = muted ? '🔇' : '🔊';
   $('#muteBtn').setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
   const goal = S.currentGoal(s);
-  $('#goal').innerHTML = goal ? `<span>${s.favour ? `👑${s.favour} · ` : ''}Goal ${s.goal + 1}/${GOALS.length}</span> ${esc(goal.text)}${goal.hint ? ` <i>(${esc(goal.hint)})</i>` : ''}` : `<span>Royal warrant${S.stars(s) ? ` ${'★'.repeat(Math.min(S.stars(s), 5))}${S.stars(s) > 5 ? `×${S.stars(s)}` : ''}` : ''}</span> Next star at ${coins(S.nextStarAt(s))} earned (+10% on every price each)${s.meadows.royal ? '' : '. The Royal Garden is open to you'}. Or sell the apiary for +${S.favourGain(s)} 👑 favour (Goals tab).`;
+  $('#goal').innerHTML = goal ? `<span>${s.favour ? `👑${s.favour} · ` : ''}Goal ${s.goal + 1}/${GOALS.length}</span> ${esc(goal.text)}${goal.hint && !s.runs ? ` <i>(${esc(goal.hint)})</i>` : ''}` : `<span>Royal warrant${S.stars(s) ? ` ${'★'.repeat(Math.min(S.stars(s), 5))}${S.stars(s) > 5 ? `×${S.stars(s)}` : ''}` : ''}</span> Next star at ${coins(S.nextStarAt(s))} earned (+10% on every price each)${s.meadows.royal ? '' : '. The Royal Garden is open to you'}. Or sell the apiary for +${S.favourGain(s)} 👑 favour (Goals tab).`;
   const w = S.weatherNow(s);
   $('#weather').textContent = w.rain ? '🌧' : w.heat ? '☀️' : w.frost ? '🥶' : '';
   // meadow switcher
@@ -452,7 +460,7 @@ function goalsTab() {
   if (s.goal >= GOALS.length) {
     const g = S.favourGain(s);
     const next = Math.ceil((g + 1) ** 2 * 2.5e7);
-    h += `<div class="card order ready"><div class="row"><div><b>👑 Sell the apiary</b><div class="small muted">Start again with one hive and keep <b>+${g} royal favour</b> for good (you hold ${s.favour || 0}). Each point adds 10% to every price and 5% to every flower. The next point needs ${coins(next)} earned this run.</div></div><div class="sp"></div>${btn('prestige', `Sell for +${g} 👑`, { cls: 'gold', dis: !g })}</div></div>`;
+    h += `<div class="card order ready"><div class="row"><div><b>👑 Sell the apiary</b><div class="small muted">Start again with one hive and keep <b>+${g} royal favour</b> for good: prices ×${(1 + (s.favour || 0) * 0.1).toFixed(1)} → ×${(1 + ((s.favour || 0) + g) * 0.1).toFixed(1)}. Meadows, hives, upgrades, money and warrant stars stay behind. The next point needs ${coins(next)} earned this run; stars and the Royal Garden only pay if you stay a while.</div></div><div class="sp"></div>${btn('prestige', `Sell for +${g} 👑`, { cls: 'gold', dis: !g })}</div></div>`;
   }
   h += '<h3>Goals</h3><ol class="goals">';
   GOALS.forEach((gl, i) => { h += `<li class="${i < s.goal ? 'done' : i === s.goal ? 'now' : ''}">${i < s.goal ? '✔ ' : ''}${esc(gl.text)}</li>`; });
@@ -466,14 +474,19 @@ function goalsTab() {
 }
 
 const TABS = [['hives', 'Hives'], ['meadow', 'Meadow'], ['stall', 'Stall'], ['shop', 'Shop'], ['yard', 'Queens'], ['goals', 'Goals']];
-function renderPanel(force) {
+const shapeOf = (x) => x.replace(/[\d.,]+/g, '#').replace(/[KMBT]?¢/g, '¢');
+function renderPanel(force, hold = false) {
   if (!s) return;
   if (ui.pointerDown && !force) return;
   const t = TABS.filter(([id]) => id !== 'yard' || S.lvl(s, 'yard')).map(([id, label]) => `<button data-act="tab" data-a="${id}" class="${ui.tab === id ? 'on' : ''}">${label}${id === 'hives' && S.hivesIn(s, ui.meadow).some((h) => h.mites || h.starving) ? ' !' : ''}${id === 'yard' && s.yard.queens.length ? ' •' : ''}${id === 'stall' && s.orders.length ? ` <span class="badge${s.orders.some((o) => S.orderHave(s, o) >= o.n - 1e-9) ? ' ready' : ''}">${s.orders.length}</span>` : ''}</button>`).join('');
   if (tabs.innerHTML !== t) tabs.innerHTML = t;
   const body = { hives: hivesTab, meadow: meadowTab, stall: stallTab, shop: shopTab, yard: yardTab, goals: goalsTab }[ui.tab]();
   if (body !== ui.panelHtml) {
+    // While the layout is held (mouse resting on the panel, or just after a touch tap), apply only
+    // updates that change numbers in place; ones that add, remove or reword rows wait for the hold to end.
+    if (hold && !force && shapeOf(body) !== shapeOf(ui.panelHtml || '')) return;
     const y = panel.scrollTop;
+    if (shapeOf(body) !== shapeOf(ui.panelHtml || '')) ui.reflowAt = performance.now();
     panel.innerHTML = body;
     panel.scrollTop = y;
     ui.panelHtml = body;
@@ -485,6 +498,8 @@ function renderPanel(force) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
+  // A quick second tap right after rows moved would land on whatever slid under the finger: ignore it.
+  if (e.pointerType === 'touch' && panel.contains(b) && performance.now() - (ui.reflowAt || 0) < 350) return;
   act(b.dataset.act, b.dataset.a, b.dataset.b, b);
   renderPanel(true);
 });
@@ -573,7 +588,14 @@ function frame(now) {
     if (!s.meadows[ui.meadow]) ui.meadow = 'home';
     L = draw(g, s, ui.meadow, ui, now);
     panelT += dt;
-    if (panelT > (ui.hover || performance.now() < (ui.touchHold || 0) ? 2.5 : 0.4) || ui.dirty) { updateTop(); renderPanel(); panelT = 0; }
+    const nowMs = performance.now();
+    const hold = ui.hover || nowMs < (ui.touchHold || 0);
+    if (ui.dirty || panelT > 0.4) {
+      // Full redraws every 0.4 s, or every 2.5 s while the layout is held; numbers-only updates every 0.4 s regardless.
+      const full = !hold || ui.dirty || panelT > 2.5;
+      if (full || nowMs - (ui.softAt || 0) > 400) { updateTop(); renderPanel(false, !full); ui.softAt = nowMs; }
+      if (full) panelT = 0;
+    }
   }
   requestAnimationFrame(frame);
 }

@@ -1,4 +1,6 @@
 // Simulated player for the long arc. Usage: node tools/arc.mjs [seeds=5] [hours=4] [style=active|lazy]
+// FAVOUR=n starts each run with n royal favour. CHAIN=1 lets the bot sell the apiary itself: after the
+// warrant it sells once its favour gained per hour of the current run falls 5% below that run's peak.
 // The bot checks in every `tick` seconds of game time (one game second = one real second),
 // harvests, sells, sows the best flower for each empty plot, buys hives, supers and upgrades
 // when it can afford them, raises queens and opens meadows. It prints when each goal was reached.
@@ -102,8 +104,10 @@ function act(s) {
 
 const results = [];
 for (let seed = 1; seed <= seeds; seed++) {
-  const s = S.newGame(seed, 0);
+  let s = S.newGame(seed, 0);
   s.favour = +(process.env.FAVOUR || 0);
+  const sales = [];
+  let peak = 0;
   const when = {};
   const goalsAt = [];
   let t = 0;
@@ -114,6 +118,17 @@ for (let seed = 1; seed <= seeds; seed++) {
     }
     t += tick;
     act(s);
+    if (process.env.CHAIN) {
+      const g = S.favourGain(s);
+      const rate = g / s.t;
+      if (g > 0 && rate > peak) peak = rate;
+      else if (g > 0 && rate < peak * 0.95) {
+        sales.push({ at: t, run: s.t, gain: g, favour: s.favour + g, warrant: goalsAt.at(-1)?.[1] });
+        s = S.sellApiary(s, 0);
+        peak = 0;
+        goalsAt.length = 0;
+      }
+    }
     if (process.env.PROBE && seed === 1 && t % 900 === 0) {
       const fx = S.forage(s);
       const m = Object.entries(fx).map(([k, v]) => `${k} S${v.S.toFixed(2)} D${v.D.toFixed(2)}`).join(' ');
@@ -121,7 +136,7 @@ for (let seed = 1; seed <= seeds; seed++) {
       console.log(`${(t / 60).toFixed(0)}m ${S.seasonOf(s.t).id.slice(0, 3)} money ${s.money.toFixed(0)} earned ${s.stats.earned.toFixed(0)} hives ${s.hives.length} ${m} | ${plots} | up ${JSON.stringify(s.up)}`);
     }
   }
-  results.push({ gain: S.favourGain(s), stars: S.stars(s), royal: !!s.meadows.royal, seed, goalsAt, when, money: s.money, earned: s.stats.earned, hives: s.hives.length, bees: S.totalBees(s), goal: s.goal, ach: Object.keys(s.ach).length, meadows: Object.keys(s.meadows) });
+  results.push({ sales, gain: S.favourGain(s), stars: S.stars(s), royal: !!s.meadows.royal, seed, goalsAt, when, money: s.money, earned: s.stats.earned, hives: s.hives.length, bees: S.totalBees(s), goal: s.goal, ach: Object.keys(s.ach).length, meadows: Object.keys(s.meadows) });
 }
 
 const fmt = (t) => t == null ? '  —  ' : `${String(Math.floor(t / 3600)).padStart(1)}h${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`;
@@ -132,3 +147,11 @@ for (const g of GOALS) {
   console.log(`${fmt(med)}  ${ts.length}/${seeds}  ${g.text}`);
 }
 for (const r of results) console.log(`gain ${r.gain} stars ${r.stars} royal ${r.royal} seed ${r.seed}: goals ${r.goal}/${GOALS.length}, ach ${r.ach}, hives ${r.hives}, bees ${Math.round(r.bees)}, earned ${r.earned.toExponential(2)}, meadows ${r.meadows.join(',')}`);
+
+if (process.env.CHAIN) {
+  for (const r of results) {
+    console.log(`seed ${r.seed} sales:`);
+    for (const x of r.sales) console.log(`  sold at ${fmt(x.at)} total · run ${fmt(x.run)} (warrant at ${fmt(x.warrant)}) · +${x.gain} → ${x.favour} favour`);
+    console.log(`  then: goal ${r.goal}/${GOALS.length}, favour ${r.sales.at(-1)?.favour ?? 0}`);
+  }
+}
