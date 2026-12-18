@@ -100,6 +100,12 @@ main { display: flex; flex-direction: column; }
   #tabs button { padding: 6px 9px; font-size: 14px; flex: 1 1 auto; min-width: 0; }
   #tabs:has(button:nth-child(6)) button { padding: 6px 5px; font-size: 13px; }
   #top > button { width: 44px; height: 44px; }
+  /* fixed-height goal bar so the scene never jumps when the goal text wraps */
+  #goal { font-size: 13px; line-height: 1.3; height: calc(3 * 1.3em + 12px); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  #goal i { font-size: 12px; }
+  /* toasts float over the sky, not over the buttons in the panel */
+  #toasts { top: 132px; bottom: auto; flex-direction: column; }
+  .card.hive .tag.q, .card.hive > .row > b, .card.hive > .row > .muted { white-space: nowrap; }
 }
 @media (max-width: 420px) {
   .brand b { display: none; }

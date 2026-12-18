@@ -120,8 +120,11 @@ function drawHive(g, h, x, y, full, sel, tsec) {
   if (h.queen) {
     // breed label under the number
     g.font = '600 10px system-ui, sans-serif';
+    const lab = STRAINS[h.queen].label, lw = g.measureText(lab).width + 8;
+    g.fillStyle = 'rgba(255,250,235,.85)';
+    g.beginPath(); g.roundRect ? g.roundRect(x - lw / 2, baseY + 32, lw, 12, 6) : g.rect(x - lw / 2, baseY + 32, lw, 12); g.fill();
     g.fillStyle = STRAINS[h.queen].heritage ? '#2f6f66' : 'rgba(90,60,20,.8)';
-    g.fillText(STRAINS[h.queen].label, x, baseY + 40);
+    g.fillText(lab, x, baseY + 41.5);
   }
   return top;
 }

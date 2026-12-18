@@ -119,7 +119,7 @@ export const STRAINS = {
   black: { label: 'Black', tint: '#6b5640', heritage: true, name: 'Mountain Black queen', blurb: 'Eats 55% less in winter, forages 15% more', cost: 20000, time: 150, winter: 0.45, forage: 1.15 },
   ligurian: { label: 'Ligurian', tint: '#ffd84d', heritage: true, name: 'Ligurian Gold queen', blurb: 'Forages 45% more, colony 20% bigger', cost: 150000, time: 180, forage: 1.45, cap: 1.2 },
   waxer: { label: 'Wax-maker', tint: '#e9c98a', heritage: true, name: 'Wax-maker queen', blurb: 'Twice the wax at every harvest, forages 20% more', cost: 60000, time: 150, wax: 2, forage: 1.2 },
-  calm: { label: 'Calm', tint: '#c8b27a', heritage: true, name: 'Carpathian Calm queen', blurb: 'Colony 60% bigger, never swarms, forages 15% more', cost: 2000000, time: 240, cap: 1.6, forage: 1.15, noSwarm: true },
+  calm: { label: 'Calm', tint: '#9cc6dc', heritage: true, name: 'Carpathian Calm queen', blurb: 'Colony 60% bigger, never swarms, forages 15% more', cost: 2000000, time: 240, cap: 1.6, forage: 1.15, noSwarm: true },
   crown: { label: 'Crown', tint: '#c99af0', heritage: true, name: 'Crown-line queen', blurb: 'Forages 60% more, colony 50% bigger, eats half in winter, 1.5× wax', cost: 30000000, time: 300, forage: 1.6, cap: 1.5, winter: 0.5, wax: 1.5 },
 };
 
@@ -192,7 +192,7 @@ export const ACHIEVEMENTS = [
   { id: 'breedAll', name: 'Studbook', blurb: 'Unlock all five heritage breeds.' },
   { id: 'crownHive', name: 'Crowned', blurb: 'Install a Crown-line queen.' },
   { id: 'prestige1', name: 'A fresh start', blurb: 'Sell your apiary for royal favour.' },
-  { id: 'prestige3', name: 'Old hand', blurb: 'Sell your apiary three times.' },
+  { id: 'prestige3', name: 'Thrice sold', blurb: 'Sell your apiary three times.' },
   { id: 'favour20', name: 'Royal favourite', blurb: 'Hold 20 points of royal favour.' },
   { id: 'star1', name: 'Warrant star', blurb: 'Earn a star on your royal warrant.' },
   { id: 'star5', name: 'Five stars', blurb: 'Earn five stars on your royal warrant.' },
