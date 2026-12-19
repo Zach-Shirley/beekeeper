@@ -152,6 +152,7 @@ function act(name, arg, arg2, ev) {
     case 'plot': ui.sow = +arg; ui.tab = 'meadow'; break;
     case 'sow': ok = S.sow(s, ui.meadow, ui.sow, arg); if (ok) { sfx.sow(); ui.sow = null; } break;
     case 'cancelSow': ui.sow = null; break;
+    case 'replant': { const r = S.bestReplant(s, ui.meadow); ok = S.doReplant(s, r); if (ok) { sfx.sow(); toast(`Plot ${r.i + 1} now grows ${FLOWERS[r.to].name}.`, 'green'); } break; }
     case 'seeds': ok = S.buySeeds(s, arg); if (ok) toast(`${FLOWERS[arg].name} seeds bought. Sow them in any plot.`); break;
     case 'addPlot': ok = S.addPlot(s, ui.meadow); break;
     case 'buyMeadow': ok = S.buyMeadow(s, arg); if (ok) { ui.meadow = arg; toast(`${MEADOWS[arg].name} is yours, with a starter hive.`); } break;
@@ -346,6 +347,11 @@ function meadowTab() {
     }
     h += '</div>';
   }
+  const rp = S.bestReplant(s, m);
+  if (rp && ui.sow == null) {
+    const F = FLOWERS[rp.to];
+    h += `<div class="card goalpick"><div class="row"><div><b>💡 ${rp.from ? `Replant plot ${rp.i + 1}: ${FLOWERS[rp.from].name} → ${F.name}` : `Sow plot ${rp.i + 1} with ${F.name}`}</b><div class="small muted">${rp.from ? `About ${rp.gain >= 10 ? Math.round(rp.gain) : rp.gain.toFixed(1)}× the honey value over a year. ` : ''}${F.seed && !s.stock.seeds?.[rp.to] ? `Includes seeds (${coins(F.seed)}, bought once).` : ''}${rp.now ? '' : ` Save ${coins(rp.cost - s.money)} more.`}</div></div><div class="sp"></div>${btn('replant', cost(rp.cost), { cls: 'gold', dis: !rp.now })}</div></div>`;
+  }
   const fx = S.forage(s)[m];
   h += `<div class="row head"><span><b>${MEADOWS[m].name}</b>: ${M.plots.filter(Boolean).length}/${M.plots.length} plots sown</span><div class="sp"></div>
     ${M.plots.length < MEADOWS[m].maxPlots ? btn('addPlot', `+ Plot ${cost(S.plotCost(s, m))}`, { dis: s.money < S.plotCost(s, m) }) : ''}</div>
@@ -480,7 +486,7 @@ function yardTab() {
 
 /** Goal hints that follow what you already have: the next step, and how long a purchase takes at your rate. */
 function goalHint(gl) {
-  const wait = (c) => { const r = ui.rate || 0; const left = c - s.money; return left <= 0 ? 'you can afford it now' : r > 1 ? `about ${dur((left / r) * 60)} at your rate${left / r > 30 ? '. To earn faster: replant with pricier flowers, bottle jars, add supers' : ''}` : null; };
+  const wait = (c) => { const r = ui.rate || 0; const left = c - s.money; return left <= 0 ? 'you can afford it now' : r > 1 ? `about ${dur((left / r) * 60)} at your rate${left / r > 30 ? '. To earn faster: follow the 💡 replant tip in the Meadow tab, bottle jars, add supers' : ''}` : null; };
   if (gl.id === 'g5' && S.lvl(s, 'labels')) return 'Stall tab: tap 🍯 Jars under any honey';
   if (gl.id === 'g8') {
     if (!S.lvl(s, 'yard')) return `save up: Queen-rearing yard in the Shop, ${coins(Math.min(s.money, UPGRADES.yard.cost))} of ${coins(UPGRADES.yard.cost)}${wait(UPGRADES.yard.cost) ? `, ${wait(UPGRADES.yard.cost)}` : ''}; then the first queen is free`;
@@ -518,7 +524,7 @@ const shapeOf = (x) => x.replace(/[\d.,]+/g, '#').replace(/[KMBT]?¢/g, '¢');
 function renderPanel(force, hold = false) {
   if (!s) return;
   if (ui.pointerDown && !force) return;
-  const t = TABS.filter(([id]) => id !== 'yard' || S.lvl(s, 'yard') || s.yard.queens.length || s.runs).map(([id, label]) => `<button data-act="tab" data-a="${id}" class="${ui.tab === id ? 'on' : ''}">${label}${id === 'hives' && (S.hivesIn(s, ui.meadow).some((h) => h.mites || h.starving) || s.hives.some((h) => S.winterShort(s, h) > 0.05)) ? ' !' : ''}${id === 'yard' && s.yard.queens.length ? ' •' : ''}${id === 'stall' && s.orders.length ? ` <span class="badge${s.orders.some((o) => S.orderHave(s, o) >= o.n - 1e-9) ? ' ready' : ''}">${s.orders.length}</span>` : ''}</button>`).join('');
+  const t = TABS.filter(([id]) => id !== 'yard' || S.lvl(s, 'yard') || s.yard.queens.length || s.runs).map(([id, label]) => `<button data-act="tab" data-a="${id}" class="${ui.tab === id ? 'on' : ''}">${label}${id === 'hives' && (S.hivesIn(s, ui.meadow).some((h) => h.mites || h.starving) || s.hives.some((h) => S.winterShort(s, h) > 0.05)) ? ' !' : ''}${id === 'yard' && s.yard.queens.length ? ' •' : ''}${id === 'meadow' && ui.tab !== 'meadow' && S.bestReplant(s, ui.meadow)?.now ? ' 💡' : ''}${id === 'stall' && s.orders.length ? ` <span class="badge${s.orders.some((o) => S.orderHave(s, o) >= o.n - 1e-9) ? ' ready' : ''}">${s.orders.length}</span>` : ''}</button>`).join('');
   if (tabs.innerHTML !== t) tabs.innerHTML = t;
   const body = { hives: hivesTab, meadow: meadowTab, stall: stallTab, shop: shopTab, yard: yardTab, goals: goalsTab }[ui.tab]();
   if (body !== ui.panelHtml) {

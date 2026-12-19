@@ -412,6 +412,33 @@ export function sow(s, m, i, f) {
   return true;
 }
 
+/** Rough honey value of a patch over a year: nectar rate x price x seasons in bloom. */
+export const flowerValue = (f) => FLOWERS[f].rate * FLOWERS[f].price * FLOWERS[f].seasons.length;
+/**
+ * The replant that raises a meadow's honey value most: its weakest plot (or an empty one) and a flower worth
+ * at least twice as much. The best one affordable now, else the cheapest such step. Seeds count in the cost.
+ */
+export function bestReplant(s, m) {
+  const M = s.meadows[m];
+  if (!M || !M.plots.length) return null;
+  let i = M.plots.findIndex((p) => !p);
+  if (i < 0) i = M.plots.reduce((b, p, k) => (flowerValue(p.f) < flowerValue(M.plots[b].f) ? k : b), 0);
+  const from = M.plots[i]?.f || null;
+  const base = from ? flowerValue(from) : 0;
+  const opts = FLOWER_IDS.filter((f) => canGrow(f, m) && f !== from && flowerValue(f) >= Math.max(base * 2, 0.01) && (!FLOWERS[f].seed || flowerReady(s, f) || FLOWERS[f].meadows.some((x) => s.meadows[x])))
+    .map((f) => ({ f, cost: FLOWERS[f].cost + (FLOWERS[f].seed && !s.stock.seeds?.[f] ? FLOWERS[f].seed : 0), gain: base ? flowerValue(f) / base : Infinity }));
+  if (!opts.length) return null;
+  const now = opts.filter((o) => o.cost <= s.money).sort((a, b) => flowerValue(b.f) - flowerValue(a.f))[0];
+  const pick = now || opts.sort((a, b) => a.cost - b.cost)[0];
+  return { m, i, from, to: pick.f, cost: pick.cost, gain: pick.gain, now: !!now };
+}
+/** Buy seeds if needed and sow the suggested replant. */
+export function doReplant(s, r) {
+  if (!r || s.money < r.cost) return false;
+  if (FLOWERS[r.to].seed && !s.stock.seeds?.[r.to] && !buySeeds(s, r.to)) return false;
+  return sow(s, r.m, r.i, r.to);
+}
+
 export function buySeeds(s, f) {
   const F = FLOWERS[f];
   if (!F.seed || s.stock.seeds?.[f] || s.money < F.seed) return false;

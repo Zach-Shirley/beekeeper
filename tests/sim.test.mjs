@@ -361,3 +361,12 @@ test('the first normal queen raised in a run is free, the next costs full price'
   assert.ok(S.rearQueen(s, 'golden'));
   assert.ok(S.queenCost(s, 'golden') > 0);
 });
+
+test('bestReplant suggests a clearly better flower for the weakest plot and doReplant sows it', () => {
+  const s = S.newGame(61, 0);
+  s.money = 2000;
+  const r = S.bestReplant(s, 'home');
+  assert.ok(r && S.flowerValue(r.to) >= 2 * S.flowerValue(s.meadows.home.plots[r.i]?.f || 'dandelion') - 1e-9);
+  assert.ok(S.doReplant(s, r));
+  assert.equal(s.meadows.home.plots[r.i].f, r.to);
+});
